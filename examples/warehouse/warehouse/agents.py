@@ -177,7 +177,9 @@ class WorkerAgent(mesa.Agent):
             else:
                 robot.path = robot.find_path(robot.cell, robot.loading_dock)  # type: ignore[attr-defined]
 
-        if (
+        # elif: the pickup above has just switched the robot to "loading", and
+        # the "movement complete" it saw was for reaching the shelf, not the dock.
+        elif (
             status == "movement complete"
             and getattr(robot, "status", None) == "loading"
         ):
