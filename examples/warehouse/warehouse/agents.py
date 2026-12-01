@@ -25,7 +25,14 @@ class RouteAgent(mesa.Agent):
         super().__init__(model)
 
     def find_path(self, start, goal) -> list[tuple[int, int, int]] | None:
-        """Find a path from ``start`` to ``goal`` using A* search."""
+        """Find a path from ``start`` to ``goal`` using A* search.
+
+        The search stays on ``start``'s level and the goal test compares only
+        x/y. Items on upper shelves (z > 0) are reachable because of that pairing:
+        the robot drives to the floor cell under the item and ``continue_task``
+        does the vertical lift. Comparing full coordinates here would make those
+        items unreachable.
+        """
 
         def heuristic(a, b) -> int:
             dx = abs(a[0] - b[0])
