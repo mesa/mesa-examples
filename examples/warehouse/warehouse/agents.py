@@ -29,9 +29,10 @@ class RouteAgent(mesa.Agent):
 
         The search stays on ``start``'s level and the goal test compares only
         x/y. Items on upper shelves (z > 0) are reachable because of that pairing:
-        the robot drives to the floor cell under the item and ``continue_task``
-        does the vertical lift. Comparing full coordinates here would make those
-        items unreachable.
+        the goal is dropped from the returned path, so the robot stops on the
+        cell next to the item's column, and ``continue_task`` then lifts it to
+        the item's level at its current x/y. Comparing full coordinates here
+        would make those items unreachable.
         """
 
         def heuristic(a, b) -> int:
