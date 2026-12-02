@@ -8,7 +8,7 @@ from matplotlib.figure import Figure
 from mesa.visualization import SolaraViz, make_plot_component
 
 model_params = {
-    "N_stores": {
+    "n_stores": {
         "type": "SliderInt",
         "value": 5,
         "label": "Number of stores:",
@@ -16,7 +16,7 @@ model_params = {
         "max": 10,
         "step": 1,
     },
-    "N_consumers": {
+    "n_consumers": {
         "type": "SliderInt",
         "value": 100,
         "label": "Number of Consumers:",
@@ -68,7 +68,7 @@ model_params = {
     },
 }
 
-max_stores = model_params["N_stores"]["max"]
+max_stores = model_params["n_stores"]["max"]
 
 store_colors = plt.get_cmap("hsv", max_stores)
 
