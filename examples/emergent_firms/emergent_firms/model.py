@@ -139,6 +139,7 @@ def avg_utility_largest(model):
     largest = max(firms, key=lambda f: f.size)
     return np.mean([w.utility for w in largest.workers]) if largest.size > 0 else 0.0
 
+
 class FirmModel(mesa.Model):
     def __init__(self, scenario: FirmScenario = FirmScenario):
         super().__init__(scenario=scenario)
