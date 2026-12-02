@@ -139,10 +139,8 @@ def avg_utility_largest(model):
     largest = max(firms, key=lambda f: f.size)
     return np.mean([w.utility for w in largest.workers]) if largest.size > 0 else 0.0
 
-
 class FirmModel(mesa.Model):
     def __init__(self, scenario: FirmScenario = FirmScenario):
-        raw_rng = getattr(scenario, "rng", 42) if not isinstance(scenario, type) else 42
         super().__init__(scenario=scenario)
         self.num_agents = max(2, int(self.scenario.num_agents))
         self.a = max(0.0, float(self.scenario.a))
@@ -155,7 +153,8 @@ class FirmModel(mesa.Model):
         self.max_friends = max(
             self.num_friends, min(int(self.scenario.max_friends), self.num_agents - 1)
         )
-        self.initial_seed = raw_rng if isinstance(raw_rng, int) else 42
+        seed_seq = getattr(self.scenario, "seed_sequence", None)
+        self.initial_seed = seed_seq.entropy if seed_seq is not None else 42
 
         if not hasattr(self, "steps"):
             self.steps = 0
