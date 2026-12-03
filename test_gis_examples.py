@@ -4,6 +4,9 @@ import os
 import pytest
 from mesa import Model
 
+pytest.importorskip("mesa_geo")
+pytest.importorskip("geopandas")
+
 
 def get_models(directory):
     models = []
