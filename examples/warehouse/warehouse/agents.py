@@ -48,7 +48,8 @@ class RouteAgent(mesa.Agent):
                 path.reverse()
                 path.insert(0, start.coordinate)
                 path.pop()
-                return path
+                # Already at the goal: the path is just where the robot stands.
+                return path or [start.coordinate]
 
             for n_cell in self.model.warehouse[current].neighborhood:
                 coord = n_cell.coordinate
@@ -106,7 +107,9 @@ class SensorAgent(mesa.Agent):
         )
         if router is None or getattr(robot, "item", None) is None:
             return "recalculating"
-        new_path = router.find_path(robot.cell, robot.item.cell)  # type: ignore[attr-defined]
+        # A robot carrying an item is on its way to the dock, not the shelf.
+        goal = robot.loading_dock if robot.status == "loading" else robot.item.cell  # type: ignore[attr-defined]
+        new_path = router.find_path(robot.cell, goal)  # type: ignore[attr-defined]
         robot.path = new_path  # type: ignore[attr-defined]
         return "recalculating"
 
@@ -177,7 +180,9 @@ class WorkerAgent(mesa.Agent):
             else:
                 robot.path = robot.find_path(robot.cell, robot.loading_dock)  # type: ignore[attr-defined]
 
-        if (
+        # elif: the pickup above has just switched the robot to "loading", and
+        # the "movement complete" it saw was for reaching the shelf, not the dock.
+        elif (
             status == "movement complete"
             and getattr(robot, "status", None) == "loading"
         ):
