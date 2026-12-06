@@ -32,7 +32,8 @@ class RouteAgent(mesa.Agent):
         the goal is dropped from the returned path, so the robot stops on the
         cell next to the item's column, and ``continue_task`` then lifts it to
         the item's level at its current x/y. Comparing full coordinates here
-        would make those items unreachable.
+        would make those items unreachable. If ``start`` already shares the
+        goal's x/y, the path is just ``[start]``, so the move completes at once.
         """
 
         def heuristic(a, b) -> int:
