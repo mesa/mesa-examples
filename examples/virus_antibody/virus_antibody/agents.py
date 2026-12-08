@@ -45,10 +45,9 @@ class AntibodyAgent(CellularAgent):
         initial_position=(0, 0),
         direction=(1, 1),
     ):
-        super().__init__(model=model, space=space)
+        super().__init__(model=model, space=space, position=initial_position)
 
         # Movement & characteristics
-        self.position = initial_position
         self.direction = np.array(direction, dtype=float)
         self.duplication_rate = duplication_rate
 
@@ -179,9 +178,8 @@ class VirusAgent(CellularAgent):
         position=(0, 0),
         dna=None,
     ):
-        super().__init__(model=model, space=space)
+        super().__init__(model=model, space=space, position=position)
 
-        self.position = position
         self.mutation_rate = mutation_rate
         self.duplication_rate = duplication_rate
         self.direction = np.array((1, 1), dtype=float)
