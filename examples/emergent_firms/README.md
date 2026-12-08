@@ -44,8 +44,8 @@ Use the control panel to configure parameters, initialize the model, and step th
 | `a` | 1.0 | Linear coefficient in production function |
 | `b` | 1.0 | Nonlinear coefficient in production function |
 | `beta` | 2.0 | Returns-to-scale exponent (β > 1 → increasing returns) |
-| `num_friends` | 2 | Size of each worker's static social network |
-| `make_friends` | False | Whether workers befriend a coworker when joining a new firm |
+| `num_friends` | 2 | Outgoing friends per worker in the static directed network |
+| `make_friends` | False | Whether workers add a one-way friendship to a coworker when joining a firm |
 | `max_friends` | 10 | Maximum friend network size when `make_friends` is enabled (retains highest-utility friends) |
 
 ## Files
@@ -64,6 +64,11 @@ Firms are managed through Mesa's `MetaAgents` membership system rather than main
 
 ### Production & Free-Riding
 With β > 1, the production function exhibits increasing returns to scale, making large firms collectively more productive. However, equal income sharing means individual workers can reduce effort without proportional income loss — the classic free-rider problem. The emergent equilibrium balances these forces.
+
+### Social Network & Entry
+The social network is the only barrier to *joining an existing firm*: a worker can join a firm only if one of their friends already works there. It is not a barrier to *starting* a firm — every worker can always leave and create a new singleton firm, regardless of their network.
+
+The network is directed, following Axtell's original model: A having B as a friend does not imply that B has A as a friend, and `make_friends` creates a single one-way edge when a worker joins a firm. The default parameters therefore reproduce the original directed network.
 
 ## Further Reading
 
