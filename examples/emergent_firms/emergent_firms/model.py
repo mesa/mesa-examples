@@ -142,7 +142,6 @@ def avg_utility_largest(model):
 
 class FirmModel(mesa.Model):
     def __init__(self, scenario: FirmScenario = FirmScenario):
-        raw_rng = getattr(scenario, "rng", 42) if not isinstance(scenario, type) else 42
         super().__init__(scenario=scenario)
         self.num_agents = max(2, int(self.scenario.num_agents))
         self.a = max(0.0, float(self.scenario.a))
@@ -155,7 +154,8 @@ class FirmModel(mesa.Model):
         self.max_friends = max(
             self.num_friends, min(int(self.scenario.max_friends), self.num_agents - 1)
         )
-        self.initial_seed = raw_rng if isinstance(raw_rng, int) else 42
+        seed_seq = getattr(self.scenario, "seed_sequence", None)
+        self.initial_seed = seed_seq.entropy if seed_seq is not None else 42
 
         if not hasattr(self, "steps"):
             self.steps = 0
@@ -178,6 +178,7 @@ class FirmModel(mesa.Model):
         self.rank_snapshots = {"size": [], "output": []}
         self._dissolved_step_buf: list[int] = []
         self.dissolved_by_step: list[list[int]] = []
+        self._born_step: list[tuple[Firm, float]] = []
 
         # Initialize the MetaAgents membership manager
         MetaAgents(self)
@@ -247,6 +248,7 @@ class FirmModel(mesa.Model):
     def step(self):
         self.new_firms_count = 0
         self._dissolved_step_buf = []
+        self._born_step = []
         workers = get_workers(self)
 
         # Asynchronous Poisson activation: draw K ~ Poisson(N) sequential activations per period
@@ -369,6 +371,35 @@ class FirmModel(mesa.Model):
                     pk[0] = size
                 if out_r > pk[1]:
                     pk[1] = out_r
+                pk[2] += 1
+
+        # Firms born this period that dissolved before collection would otherwise
+        # never appear in firm_history/results. Record their birth snapshot.
+        living_ids = {f.unique_id for f in firms}
+        for f, birth_effort in getattr(self, "_born_step", []):
+            fid = f.unique_id
+            if fid in living_ids:
+                continue
+            h = firm_history[fid]
+            if h["step"] and h["step"][-1] == step_num:
+                continue
+            e_beta = (
+                birth_effort * birth_effort
+                if self.beta == 2.0
+                else birth_effort**self.beta
+            )
+            out_r = round(self.a * birth_effort + self.b * e_beta, 4)
+            h["size"].append(1)
+            h["output"].append(out_r)
+            h["free_riders"].append(0)
+            h["avg_effort"].append(round(birth_effort, 4))
+            h["step"].append(step_num)
+            pk = firm_peaks.get(fid)
+            if pk is None:
+                firm_peaks[fid] = [1, out_r, 1]
+            else:
+                pk[0] = max(pk[0], 1)
+                pk[1] = max(pk[1], out_r)
                 pk[2] += 1
 
         if step_num >= 1:
