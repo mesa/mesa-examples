@@ -10,7 +10,7 @@ Each worker is endowed with a Cobb-Douglas utility function over income and leis
 2. **Start** a new singleton firm
 3. **Join** a friend's firm
 
-The worker chooses whichever option maximizes their expected utility via a 101-point line search over effort levels. Firms are *meta-agents* whose output follows a super-linear production function O(E) = aE + bE^β, where E is total worker effort. Income is split equally among firm members, creating a public-goods tension: larger firms produce more per-capita output, but free-riding erodes individual incentives. The one optional change from the original model is agents can expand their network from 2 to n (although larger networks will cause the model to slow significantly).
+The worker chooses whichever option maximizes their expected utility via a 101-point line search over effort levels. Firms are *meta-agents* whose output follows a super-linear production function O(E) = aE + bE^β, where E is total worker effort. Income is split equally among firm members, creating a public-goods tension: larger firms produce more per-capita output, but free-riding erodes individual incentives. Workers can optionally expand their social network as they join firms. Larger networks can slow the simulation significantly.
 
 The resulting dynamics reproduce several empirical regularities observed in real economies, including right-skewed firm-size distributions, persistent firm entry and exit, and heterogeneous effort levels across workers.
 
@@ -44,9 +44,16 @@ Use the control panel to configure parameters, initialize the model, and step th
 | `a` | 1.0 | Linear coefficient in production function |
 | `b` | 1.0 | Nonlinear coefficient in production function |
 | `beta` | 2.0 | Returns-to-scale exponent (β > 1 → increasing returns) |
-| `num_friends` | 2 | Size of each worker's static social network |
+| `num_friends` | 2 | Number of friends each worker samples at initialization |
+| `undirected` | False | Whether friendships are reciprocal |
 | `make_friends` | False | Whether workers befriend a coworker when joining a new firm |
-| `max_friends` | 10 | Maximum friend network size when `make_friends` is enabled (retains highest-utility friends) |
+| `max_friends` | 10 | At or above this friend count, a new coworker friendship must replace an existing friend |
+
+The dashboard's **Undirected Social Network** checkbox is unchecked by default and works independently of **Make Friends on Join**. **Reset** uses the mode and seed from the last initialization. In Python, set `undirected=True` on the `FirmScenario` passed to `FirmModel`.
+
+By default, friendships are directed: if A lists B as a friend, A can consider joining B's firm. That link alone does not let B consider joining A's firm. Starting a new firm requires no social contact.
+
+In undirected mode, every initial choice is mirrored, so a worker can start with more than `max_friends` friends. Later, both coworkers must accept a new friendship. Both checks use the joining worker's cached firm utilities, with effort breaking ties. A worker at or above `max_friends` must replace a lower-ranked friend to accept, so their friend count cannot increase. A displaced friendship is removed from both workers' lists.
 
 ## Files
 

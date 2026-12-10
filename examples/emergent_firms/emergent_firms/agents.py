@@ -176,6 +176,49 @@ class Worker(mesa.Agent):
         best_idx = int(np.argmax(utils))
         return float(_EFFORT_GRID[best_idx]), float(utils[best_idx]), firm
 
+    def _friend_slot(self, candidate, firm_utils):
+        """Return an append or replacement index, or None if the worker declines."""
+        max_friends = getattr(self.model, "max_friends", None)
+        if max_friends is None or len(self.friends) < max_friends:
+            return len(self.friends)
+        if not self.friends:
+            return None
+
+        def score(worker):
+            return firm_utils.get(worker.firm, -1.0), worker.effort
+
+        scores = [score(friend) for friend in self.friends]
+        worst_slot = min(range(len(scores)), key=scores.__getitem__)
+        if scores[worst_slot] < score(candidate):
+            return worst_slot
+        return None
+
+    def _set_friend(self, slot, friend):
+        if slot == len(self.friends):
+            self.friends.append(friend)
+        else:
+            displaced = self.friends[slot]
+            self._friends_set.discard(displaced)
+            self.friends[slot] = friend
+            if getattr(self.model, "undirected", False):
+                displaced.friends.remove(self)
+                displaced._friends_set.remove(self)
+        self._friends_set.add(friend)
+
+    def _befriend_coworker(self, coworker, firm_utils):
+        slot = self._friend_slot(coworker, firm_utils)
+        if slot is None:
+            return
+
+        if getattr(self.model, "undirected", False):
+            # Both checks use the utility scores from the joiner's firm decision.
+            coworker_slot = coworker._friend_slot(self, firm_utils)
+            if coworker_slot is None:
+                return
+            coworker._set_friend(coworker_slot, self)
+
+        self._set_friend(slot, coworker)
+
     def step(self):
         options = []
         current_firm = self.firm
@@ -202,7 +245,6 @@ class Worker(mesa.Agent):
 
         # Resolve Utility Maximization
         best_opt = max(options, key=lambda x: x[0])
-        best_u = best_opt[0]
         best_e = best_opt[1]
         best_f = best_opt[2]
         action = best_opt[3]
@@ -277,24 +319,4 @@ class Worker(mesa.Agent):
                     ]
                     if potential:
                         chosen = self.model.random.choice(potential)
-                        max_friends = getattr(self.model, "max_friends", None)
-                        if max_friends is None or len(self.friends) < max_friends:
-                            self.friends.append(chosen)
-                            self._friends_set.add(chosen)
-                        elif self.friends:
-                            worst_idx = min(
-                                range(len(self.friends)),
-                                key=lambda i: (
-                                    firm_utils.get(self.friends[i].firm, -1.0),
-                                    self.friends[i].effort,
-                                ),
-                            )
-                            worst_friend = self.friends[worst_idx]
-                            worst_score = (
-                                firm_utils.get(worst_friend.firm, -1.0),
-                                worst_friend.effort,
-                            )
-                            if worst_score < (best_u, chosen.effort):
-                                self._friends_set.discard(worst_friend)
-                                self.friends[worst_idx] = chosen
-                                self._friends_set.add(chosen)
+                        self._befriend_coworker(chosen, firm_utils)
