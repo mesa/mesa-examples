@@ -23,7 +23,8 @@ train_model(
 
 # Running the model and visualizing it
 server = run_model(path="checkpoints")
-# You can also try running pre-trained checkpoints present in model folder
+# You can also run pre-trained checkpoints by cloning them first:
+# git clone https://huggingface.co/projectmesa/rl_models/
 # server = run_model(path='rl_models/epstein_civil_violence')
 server.port = 6005
 server.launch(open_browser=True)
