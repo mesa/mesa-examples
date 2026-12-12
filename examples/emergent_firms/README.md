@@ -46,14 +46,10 @@ Use the control panel to configure parameters, initialize the model, and step th
 | `beta` | 2.0 | Returns-to-scale exponent (β > 1 → increasing returns) |
 | `num_friends` | 2 | Number of friends each worker samples at initialization |
 | `undirected` | False | Whether friendships are reciprocal |
-| `make_friends` | False | Whether workers befriend a coworker when joining a new firm |
+| `make_friends` | False | Whether workers try to befriend a coworker when joining an existing firm |
 | `max_friends` | 10 | At or above this friend count, a new coworker friendship must replace an existing friend |
 
 The dashboard's **Undirected Social Network** checkbox is unchecked by default and works independently of **Make Friends on Join**. **Reset** uses the mode and seed from the last initialization. In Python, set `undirected=True` on the `FirmScenario` passed to `FirmModel`.
-
-By default, friendships are directed: if A lists B as a friend, A can consider joining B's firm. That link alone does not let B consider joining A's firm. Starting a new firm requires no social contact.
-
-In undirected mode, every initial choice is mirrored, so a worker can start with more than `max_friends` friends. Later, both coworkers must accept a new friendship. Both checks use the joining worker's cached firm utilities, with effort breaking ties. A worker at or above `max_friends` must replace a lower-ranked friend to accept, so their friend count cannot increase. A displaced friendship is removed from both workers' lists.
 
 ## Files
 
@@ -71,6 +67,13 @@ Firms are managed through Mesa's `MetaAgents` membership system rather than main
 
 ### Production & Free-Riding
 With β > 1, the production function exhibits increasing returns to scale, making large firms collectively more productive. However, equal income sharing means individual workers can reduce effort without proportional income loss — the classic free-rider problem. The emergent equilibrium balances these forces.
+
+### Social Network & Entry
+The social network is the only barrier to *joining an existing firm*: a worker can join a firm only if one of their friends already works there. It is not a barrier to *starting* a firm — every worker can always leave and create a new singleton firm, regardless of their network.
+
+By default, friendships are directed, following Axtell's original model: if A lists B as a friend, A can consider joining B's firm, but that link alone does not let B consider joining A's firm. When `make_friends` is enabled in directed mode, any new friendship is one-way.
+
+In undirected mode, every initial choice is mirrored, so a worker can start with more than `max_friends` friends. Later, both coworkers must accept a new friendship. Both checks use the joining worker's cached firm utilities, with effort breaking ties. A worker at or above `max_friends` must replace a lower-ranked friend to accept, so their friend count cannot increase. A displaced friendship is removed from both workers' lists.
 
 ## Further Reading
 

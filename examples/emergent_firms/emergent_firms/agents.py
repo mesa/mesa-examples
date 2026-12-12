@@ -296,6 +296,9 @@ class Worker(mesa.Agent):
                 new_firm._size = 1
                 new_firm._total_effort = best_e
                 new_firm.peak_size = 1
+                born = getattr(self.model, "_born_step", None)
+                if born is not None:
+                    born.append((new_firm, best_e))
                 self.model.new_firms_count += 1
             elif action == "join":
                 self.model.meta_agents.add_member(best_f, self)
