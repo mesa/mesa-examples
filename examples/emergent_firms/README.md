@@ -10,7 +10,7 @@ Each worker is endowed with a Cobb-Douglas utility function over income and leis
 2. **Start** a new singleton firm
 3. **Join** a friend's firm
 
-The worker chooses whichever option maximizes their expected utility via a 101-point line search over effort levels. Firms are *meta-agents* whose output follows a super-linear production function O(E) = aE + bE^β, where E is total worker effort. Income is split equally among firm members, creating a public-goods tension: larger firms produce more per-capita output, but free-riding erodes individual incentives. The one optional change from the original model is agents can expand their network from 2 to n (although larger networks will cause the model to slow significantly).
+The worker chooses whichever option maximizes their expected utility via a 101-point line search over effort levels. Firms are *meta-agents* whose output follows a super-linear production function O(E) = aE + bE^β, where E is total worker effort. Income is split equally among firm members, creating a public-goods tension: larger firms produce more per-capita output, but free-riding erodes individual incentives. Workers can optionally expand their social network as they join firms. Larger networks can slow the simulation significantly.
 
 The resulting dynamics reproduce several empirical regularities observed in real economies, including right-skewed firm-size distributions, persistent firm entry and exit, and heterogeneous effort levels across workers.
 
@@ -44,9 +44,12 @@ Use the control panel to configure parameters, initialize the model, and step th
 | `a` | 1.0 | Linear coefficient in production function |
 | `b` | 1.0 | Nonlinear coefficient in production function |
 | `beta` | 2.0 | Returns-to-scale exponent (β > 1 → increasing returns) |
-| `num_friends` | 2 | Outgoing friends per worker in the static directed network |
-| `make_friends` | False | Whether workers add a one-way friendship to a coworker when joining a firm |
-| `max_friends` | 10 | Maximum friend network size when `make_friends` is enabled (retains highest-utility friends) |
+| `num_friends` | 2 | Number of friends each worker samples at initialization |
+| `undirected` | False | Whether friendships are reciprocal |
+| `make_friends` | False | Whether workers try to befriend a coworker when joining an existing firm |
+| `max_friends` | 10 | At or above this friend count, a new coworker friendship must replace an existing friend |
+
+The dashboard's **Undirected Social Network** checkbox is unchecked by default and works independently of **Make Friends on Join**. **Reset** uses the mode and seed from the last initialization. In Python, set `undirected=True` on the `FirmScenario` passed to `FirmModel`.
 
 ## Files
 
@@ -68,7 +71,9 @@ With β > 1, the production function exhibits increasing returns to scale, makin
 ### Social Network & Entry
 The social network is the only barrier to *joining an existing firm*: a worker can join a firm only if one of their friends already works there. It is not a barrier to *starting* a firm — every worker can always leave and create a new singleton firm, regardless of their network.
 
-The network is directed, following Axtell's original model: A having B as a friend does not imply that B has A as a friend, and `make_friends` creates a single one-way edge when a worker joins a firm. The default parameters therefore reproduce the original directed network.
+By default, friendships are directed, following Axtell's original model: if A lists B as a friend, A can consider joining B's firm, but that link alone does not let B consider joining A's firm. When `make_friends` is enabled in directed mode, any new friendship is one-way.
+
+In undirected mode, every initial choice is mirrored, so a worker can start with more than `max_friends` friends. Later, both coworkers must accept a new friendship. Both checks use the joining worker's cached firm utilities, with effort breaking ties. A worker at or above `max_friends` must replace a lower-ranked friend to accept, so their friend count cannot increase. A displaced friendship is removed from both workers' lists.
 
 ## Further Reading
 

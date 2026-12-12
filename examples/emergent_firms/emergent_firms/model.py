@@ -19,6 +19,7 @@ class FirmScenario(Scenario):
     num_friends: int = 2
     make_friends: bool = False
     max_friends: int = 10
+    undirected: bool = False
 
 
 # --- Model Reporters ---
@@ -213,6 +214,14 @@ class FirmModel(mesa.Model):
                 ]
                 w._friends_set = set(w.friends)
 
+            if self.undirected:
+                # Append reciprocal links after sampling to keep the sampled order.
+                for w in workers:
+                    for friend in w.friends[:k_friends]:
+                        if w not in friend._friends_set:
+                            friend.friends.append(w)
+                            friend._friends_set.add(w)
+
         # 3. Initial evaluation of states
         for w in workers:
             e, _, _ = w.evaluate_firm(w.firm)
@@ -244,6 +253,11 @@ class FirmModel(mesa.Model):
             },
         )
         self._collect_step_data()
+
+    @property
+    def undirected(self) -> bool:
+        """Whether the scenario uses reciprocal friendships."""
+        return bool(getattr(self.scenario, "undirected", False))
 
     def step(self):
         self.new_firms_count = 0
