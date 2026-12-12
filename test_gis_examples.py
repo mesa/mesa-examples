@@ -17,7 +17,22 @@ def get_models(directory):
                     os.sep, "."
                 )
 
-                module = importlib.import_module(module_name)
+                try:
+                    module = importlib.import_module(module_name)
+                except ModuleNotFoundError as exc:
+                    if exc.name == "momepy":
+                        models.append(
+                            pytest.param(
+                                None,
+                                id=module_name,
+                                marks=pytest.mark.skip(
+                                    reason="optional dependency 'momepy' is not installed"
+                                ),
+                            )
+                        )
+                        continue
+                    raise
+
                 for item in dir(module):
                     obj = getattr(module, item)
                     if (
