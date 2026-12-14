@@ -25,7 +25,16 @@ class RouteAgent(mesa.Agent):
         super().__init__(model)
 
     def find_path(self, start, goal) -> list[tuple[int, int, int]] | None:
-        """Find a path from ``start`` to ``goal`` using A* search."""
+        """Find a path from ``start`` to ``goal`` using A* search.
+
+        The search stays on ``start``'s level and the goal test compares only
+        x/y. Items on upper shelves (z > 0) are reachable because of that pairing:
+        the goal is dropped from the returned path, so the robot stops on the
+        cell next to the item's column, and ``continue_task`` then lifts it to
+        the item's level at its current x/y. Comparing full coordinates here
+        would make those items unreachable. If ``start`` already shares the
+        goal's x/y, the path is just ``[start]``, so the move completes at once.
+        """
 
         def heuristic(a, b) -> int:
             dx = abs(a[0] - b[0])
@@ -48,13 +57,18 @@ class RouteAgent(mesa.Agent):
                 path.reverse()
                 path.insert(0, start.coordinate)
                 path.pop()
-                return path
+                # Already at the goal: the path is just where the robot stands.
+                return path or [start.coordinate]
 
             for n_cell in self.model.warehouse[current].neighborhood:
                 coord = n_cell.coordinate
 
-                # Only consider orthogonal neighbors in x/y plane.
-                if abs(coord[0] - current[0]) + abs(coord[1] - current[1]) != 1:
+                # Only consider orthogonal neighbors in x/y plane, on the same level.
+                # Robots drive on the floor and only change level to pick an item.
+                if (
+                    abs(coord[0] - current[0]) + abs(coord[1] - current[1]) != 1
+                    or coord[2] != current[2]
+                ):
                     continue
 
                 tentative_g_score = g_score[current] + 1
@@ -95,8 +109,11 @@ class SensorAgent(mesa.Agent):
             robot.cell = next_cell  # type: ignore[attr-defined]
             return "moving"
 
+        level = robot.cell.coordinate[2]  # type: ignore[attr-defined]
         neighbors = self.model.warehouse[robot.cell.coordinate].neighborhood  # type: ignore[attr-defined]
-        empty_neighbors = [n for n in neighbors if n.is_empty]
+        empty_neighbors = [
+            n for n in neighbors if n.is_empty and n.coordinate[2] == level
+        ]
         if empty_neighbors:
             robot.cell = self.random.choice(empty_neighbors)  # type: ignore[attr-defined]
 
@@ -106,7 +123,9 @@ class SensorAgent(mesa.Agent):
         )
         if router is None or getattr(robot, "item", None) is None:
             return "recalculating"
-        new_path = router.find_path(robot.cell, robot.item.cell)  # type: ignore[attr-defined]
+        # A robot carrying an item is on its way to the dock, not the shelf.
+        goal = robot.loading_dock if robot.status == "loading" else robot.item.cell  # type: ignore[attr-defined]
+        new_path = router.find_path(robot.cell, goal)  # type: ignore[attr-defined]
         robot.path = new_path  # type: ignore[attr-defined]
         return "recalculating"
 
@@ -177,7 +196,9 @@ class WorkerAgent(mesa.Agent):
             else:
                 robot.path = robot.find_path(robot.cell, robot.loading_dock)  # type: ignore[attr-defined]
 
-        if (
+        # elif: the pickup above has just switched the robot to "loading", and
+        # the "movement complete" it saw was for reaching the shelf, not the dock.
+        elif (
             status == "movement complete"
             and getattr(robot, "status", None) == "loading"
         ):
