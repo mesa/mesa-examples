@@ -1,6 +1,7 @@
 import mesa
 import networkx as nx
 from mesa.discrete_space import Network
+from mesa.time import Priority, Schedule
 
 from .agent import ForkAgent, PhilosopherAgent, State
 
@@ -89,7 +90,12 @@ class DiningPhilosophersModel(mesa.Model):
             )
 
         self.datacollector = mesa.DataCollector(model_reporters=model_reporters)
+        self.schedule_recurring(
+            self._collect, Schedule(interval=1), priority=Priority.LOW
+        )
+
+    def _collect(self):
+        self.datacollector.collect(self)
 
     def step(self):
         self.agents_by_type[PhilosopherAgent].shuffle_do("step")
-        self.datacollector.collect(self)

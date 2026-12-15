@@ -29,40 +29,49 @@ class PhilosopherAgent(FixedAgent):
         super().__init__(model)
         self.state = State.THINKING
         self.total_eaten = 0
-        self.ticks_since_state_change = 0
         self.total_wait_time = 0
         self.eating_count = 0
+        self._last_change = self.model.time
+        self._schedule_hungry()
 
     @property
     def position(self):
         return self.cell.coordinate
 
+    @property
+    def ticks_since_state_change(self):
+        return self.model.time - self._last_change
+
+    def _schedule_hungry(self):
+        chance = self.model.hungry_chance
+        if chance > 0:
+            delay = int(self.model.rng.geometric(chance))
+            self.model.schedule_event(self._become_hungry, after=delay)
+
+    def _become_hungry(self):
+        self.state = State.HUNGRY
+        self._last_change = self.model.time
+
     def _start_eating(self):
         self.total_wait_time += self.ticks_since_state_change
         self.eating_count += 1
         self.state = State.EATING
-        self.ticks_since_state_change = 0
+        self._last_change = self.model.time
+        chance = self.model.full_chance
+        if chance > 0:
+            delay = int(self.model.rng.geometric(chance))
+            self.model.schedule_event(self._become_full, after=delay)
+
+    def _become_full(self):
+        self.put_down_forks()
+        self.state = State.THINKING
+        self.total_eaten += 1
+        self._last_change = self.model.time
+        self._schedule_hungry()
 
     def step(self):
-        self.ticks_since_state_change += 1
-
-        if (
-            self.state == State.THINKING
-            and self.random.random() < self.model.hungry_chance
-        ):
-            self.state = State.HUNGRY
-            self.ticks_since_state_change = 0
-
-        elif self.state == State.HUNGRY:
+        if self.state == State.HUNGRY:
             self.try_to_eat()
-
-        elif (
-            self.state == State.EATING and self.random.random() < self.model.full_chance
-        ):
-            self.put_down_forks()
-            self.state = State.THINKING
-            self.total_eaten += 1
-            self.ticks_since_state_change = 0
 
     def put_down_forks(self):
         my_forks = self._get_neighbor_forks()
