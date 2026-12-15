@@ -51,8 +51,9 @@ class PathogenModel(Model):
             cell = self.random.choice(list(self.grid.all_cells.cells))
             agent.move_to(cell)
 
-        for i in range(infn):
-            self.agents[i].state = "infected"
+        # The first infn citizens start infected; all of them if infn > n.
+        for agent in list(self.agents)[:infn]:
+            agent.state = "infected"
 
         self.datacollector.collect(self)
 
