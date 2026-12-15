@@ -1,2 +1,2 @@
 jupyter
-mesa[viz]>=3.0
+mesa[viz]>=4.0.0a1
