@@ -39,7 +39,7 @@ class Beneficiary(CellAgent):
         self.food_decay = food_decay
         self.critical_days_threshold = critical_days_threshold
         self.is_critical = False
-        self.days_critical = 0
+        self._death_event = None
         self.claimed_by: Truck | None = None
         self.state = "wandering"  # Initial state
 
@@ -71,6 +71,19 @@ class Beneficiary(CellAgent):
         # Verify the spot is valid (Mesa grids handle this, but good practice)
         self.cell = self.model.grid[(next_x, next_y)]
 
+    def cancel_death_event(self):
+        """Cancel any pending critical-state death event."""
+        if self._death_event is not None:
+            self._death_event.cancel()
+            self._death_event = None
+
+    def _die(self):
+        """Mark the beneficiary as dead and remove it from the model."""
+        self._death_event = None
+        if self.cell is not None:
+            self.state = "dead"
+            self.remove()
+
     def step(self):
         """
         Advance the agent by one step.
@@ -92,29 +105,25 @@ class Beneficiary(CellAgent):
 
         # State Transitions based on Thresholds
         # Homeostatic thresholds (Cannon, 1932) + Satisficing (Simon, 1956)
-        if self.days_critical > self.critical_days_threshold:
-            self.state = "dead"
-        elif max_need < self.COMFORT:
+        if max_need < self.COMFORT:
             self.state = "wandering"  # Normal life
             self.is_critical = False
-            self.days_critical = 0
+            self.cancel_death_event()
         elif max_need < self.SURVIVAL:
             self.state = "opportunistic"  # Seek help when convenient
             self.is_critical = False
-            self.days_critical = 0
+            self.cancel_death_event()
         elif max_need < self.CRITICAL:
             self.state = "seeking"  # Actively seek help
             self.is_critical = False  # Not yet critical in terms of "about to die" logic, but prioritizing help
-            self.days_critical = 0
+            self.cancel_death_event()
         else:
             self.state = "desperate"  # Desperate help seeking
             self.is_critical = True
-            self.days_critical += 1
-
-        # Death Check
-        if self.state == "dead":
-            self.remove()
-            return  # Stop executing if dead
+            if self._death_event is None:
+                self._death_event = self.model.schedule_event(
+                    self._die, after=self.critical_days_threshold
+                )
 
         # 3. BEHAVIOR SELECTION (The Needs-Based Logic)
 
@@ -353,9 +362,7 @@ class Truck(CellAgent):
                     )
 
                     self.supplies -= amount_given
-                    self.target.days_critical = (
-                        0  # Reset critical clock on any help received
-                    )
+                    self.target.cancel_death_event()  # Reset critical clock on any help received
                     self.target.claimed_by = None
                     self.target = None
             else:
