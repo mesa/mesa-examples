@@ -1,20 +1,23 @@
 from boltzmann_wealth_model_network.model import BoltzmannWealthModelNetwork
+from matplotlib.cm import ScalarMappable
+from matplotlib.colors import Normalize
 from mesa.mesa_logging import INFO, log_to_stderr
 from mesa.visualization import (
     SolaraViz,
+    SpaceRenderer,
     make_plot_component,
-    make_space_component,
 )
+from mesa.visualization.components import AgentPortrayalStyle
 
 log_to_stderr(INFO)
 
 
 # Tells Solara how to draw each agent.
 def agent_portrayal(agent):
-    return {
-        "color": agent.wealth,  # using a colormap to convert wealth to color
-        "size": 50,
-    }
+    return AgentPortrayalStyle(
+        color=agent.wealth,  # using a colormap to convert wealth to color
+        size=50,
+    )
 
 
 model_params = {
@@ -45,22 +48,23 @@ model_params = {
 
 
 def post_process(ax):
-    ax.get_figure().colorbar(ax.collections[0], label="wealth", ax=ax)
+    fig = ax.get_figure()
+    if len(fig.axes) == 1:
+        sm = ScalarMappable(norm=Normalize(vmin=0, vmax=10), cmap="viridis")
+        sm.set_array([])
+        fig.colorbar(sm, ax=ax, label="wealth")
 
 
 # Create initial model instance
 money_model = BoltzmannWealthModelNetwork(n=7, num_nodes=10, rng=42)
 
-# Create visualization elements. The visualization elements are Solara
-# components that receive the model instance as a "prop" and display it in a
-# certain way. Under the hood these are just classes that receive the model
-# instance. You can also author your own visualization elements, which can also
-# be functions that receive the model instance and return a valid Solara
-# component.
-
-SpaceGraph = make_space_component(
-    agent_portrayal, cmap="viridis", vmin=0, vmax=10, post_process=post_process
+# Create visualization elements using SpaceRenderer and SolaraViz.
+renderer = SpaceRenderer(money_model, backend="matplotlib").setup_agents(
+    agent_portrayal, cmap="viridis", vmin=0, vmax=10
 )
+renderer.post_process = post_process
+renderer.render()
+
 GiniPlot = make_plot_component("Gini")
 
 # Create the SolaraViz page. This will automatically create a server and display
@@ -72,7 +76,8 @@ GiniPlot = make_plot_component("Gini")
 
 page = SolaraViz(
     money_model,
-    components=[SpaceGraph, GiniPlot],
+    renderer,
+    components=[GiniPlot],
     model_params=model_params,
     name="Boltzmann Wealth Model: Network",
 )
