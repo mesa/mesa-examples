@@ -18,10 +18,10 @@ The resulting dynamics reproduce several empirical regularities observed in real
 
 ## Installation
 
-Install the dependencies with `pip` (this installs Mesa from the git repository to ensure the latest meta-agents):
+Install the dependencies with `pip`:
 
 ```bash
-pip install -U -e git+https://github.com/mesa/mesa@main#egg=mesa fastapi uvicorn
+pip install -r requirements.txt
 ```
 
 ## How to Run
