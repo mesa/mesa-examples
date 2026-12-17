@@ -40,6 +40,7 @@ class Beneficiary(CellAgent):
         self.critical_days_threshold = critical_days_threshold
         self.is_critical = False
         self._death_event = None
+        self._critical_timeout_expired = False
         self.claimed_by: Truck | None = None
         self.state = "wandering"  # Initial state
 
@@ -72,17 +73,16 @@ class Beneficiary(CellAgent):
         self.cell = self.model.grid[(next_x, next_y)]
 
     def cancel_death_event(self):
-        """Cancel any pending critical-state death event."""
+        """Cancel any pending or expired critical-state death timeout."""
         if self._death_event is not None:
             self._death_event.cancel()
             self._death_event = None
+        self._critical_timeout_expired = False
 
-    def _die(self):
-        """Mark the beneficiary as dead and remove it from the model."""
+    def _expire_critical_timeout(self):
+        """Mark the critical-state timeout as expired for the next step."""
         self._death_event = None
-        if self.cell is not None:
-            self.state = "dead"
-            self.remove()
+        self._critical_timeout_expired = True
 
     def step(self):
         """
@@ -105,7 +105,11 @@ class Beneficiary(CellAgent):
 
         # State Transitions based on Thresholds
         # Homeostatic thresholds (Cannon, 1932) + Satisficing (Simon, 1956)
-        if max_need < self.COMFORT:
+        if self._critical_timeout_expired:
+            self.state = "dead"
+            self.remove()
+            return
+        elif max_need < self.COMFORT:
             self.state = "wandering"  # Normal life
             self.is_critical = False
             self.cancel_death_event()
@@ -122,7 +126,8 @@ class Beneficiary(CellAgent):
             self.is_critical = True
             if self._death_event is None:
                 self._death_event = self.model.schedule_event(
-                    self._die, after=self.critical_days_threshold
+                    self._expire_critical_timeout,
+                    after=self.critical_days_threshold,
                 )
 
         # 3. BEHAVIOR SELECTION (The Needs-Based Logic)
