@@ -1,15 +1,22 @@
-from mesa.visualization import SolaraViz, make_plot_component, make_space_component
+from mesa.visualization import SolaraViz, SpaceRenderer, make_plot_component
+from mesa.visualization.components import PropertyLayerStyle
 from model import GameOfLifeModel
 
-propertylayer_portrayal = {
-    "cell_layer": {
-        "color": "Black",
-        "alpha": 1,
-        "colorbar": False,
-    },
-}
+
+def property_layer_portrayal(layer):
+    if layer == "alive":
+        return PropertyLayerStyle(
+            color="black", alpha=1, colorbar=False, vmin=0, vmax=1
+        )
+    return None
+
 
 model_params = {
+    "rng": {
+        "type": "InputText",
+        "value": 42,
+        "label": "Random Seed",
+    },
     "width": {
         "type": "SliderInt",
         "value": 30,
@@ -36,14 +43,21 @@ model_params = {
     },
 }
 
-gol = GameOfLifeModel()
+gol = GameOfLifeModel(width=30, height=30, rng=42)
 
-layer_viz = make_space_component(propertylayer_portrayal=propertylayer_portrayal)
+renderer = (
+    SpaceRenderer(gol, backend="matplotlib")
+    .setup_structure(alpha=0)
+    .setup_property_layer(property_layer_portrayal)
+)
+renderer.render()
+
 TotalAlivePlot = make_plot_component("Cells alive")
 
 page = SolaraViz(
     gol,
-    components=[layer_viz, TotalAlivePlot],
+    renderer,
+    components=[TotalAlivePlot],
     model_params=model_params,
     name="Game of Life Model",
 )
