@@ -73,6 +73,8 @@ class PhilosopherAgent(FixedAgent):
 
         if self.state == State.HUNGRY:
             self.try_to_eat()
+        # Checked here rather than scheduled: events run after the step, so
+        # forks freed by an event would reach later neighbours a tick late.
         elif self.state == State.EATING and self.model.time >= self._full_at:
             self._become_full()
 
