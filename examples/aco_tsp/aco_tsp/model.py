@@ -140,6 +140,9 @@ class AntTSP(CellAgent):
         """Modify this method to change what an individual agent will do during each step.
         Can include logic based on neighbors states.
         """
+        if not self._cities_visited and self.cell is not None:
+            self._cities_visited = [self.cell]
+
         for _ in range(self.model.num_cities - 1):
             # Pick a random city that isn't in the list of cities visited
             new_city = self.decide_next_city()
@@ -147,7 +150,7 @@ class AntTSP(CellAgent):
 
         self.tsp_solution = [entry.coordinate for entry in self._cities_visited]
         self.tsp_distance = self._traveled_distance
-        self._cities_visited = []
+        self._cities_visited = [self.cell] if self.cell is not None else []
         self._traveled_distance = 0
 
 
