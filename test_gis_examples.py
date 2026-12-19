@@ -1,5 +1,6 @@
 import importlib
 import os
+import random
 
 import pytest
 from mesa import Model
@@ -49,3 +50,30 @@ def get_models(directory):
 def test_model_steps(model_class):
     model = model_class()  # Assume no arguments are needed
     model.run_for(10)
+
+
+def test_geo_schelling_stops_only_when_all_agents_are_happy():
+    """Regions stay in the model when their occupant moves, so everyone keeps acting."""
+    from gis.geo_schelling.model import GeoSchelling  # noqa: PLC0415
+
+    def is_unhappy(model, agent):
+        types = [n.atype for n in model.space.get_neighbors(agent)]
+        similar = types.count(agent.atype)
+        different = len(types) - types.count(None) - similar
+        return similar < different
+
+    random.seed(0)
+    model = GeoSchelling()
+    n_regions = len(model.agents)
+    n_occupied = sum(a.atype is not None for a in model.agents)
+
+    for _ in range(200):
+        model.step()
+        assert len(model.agents) == n_regions
+        occupied = [a for a in model.agents if a.atype is not None]
+        assert len(occupied) == n_occupied
+        if not model.running:
+            break
+
+    assert not model.running
+    assert not any(is_unhappy(model, a) for a in occupied)
