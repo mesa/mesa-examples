@@ -52,7 +52,7 @@ class PathogenModel(Model):
             agent.move_to(cell)
 
         for i in range(infn):
-            self.agents[i].state = "infected"
+            self.agents[i].infect()
 
         self.datacollector.collect(self)
 
