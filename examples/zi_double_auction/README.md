@@ -62,7 +62,7 @@ pip install -r requirements.txt
 which pins:
 
 ```text
-mesa[viz]>=3.5
+mesa[network,viz]>=3.5,<4.0
 pandas
 matplotlib
 pytest
@@ -114,6 +114,7 @@ examples/zi_double_auction/
 │   ├── run_simulation.py   # scripted run + summary plots
 │   └── simulation_results.png
 └── tests/
+    ├── test_dashboard.py    # smoke test: the Solara page renders
     ├── test_model.py        # integration tests: agent counts, inventories, timing, no-loss trades
     └── test_orderbook.py    # unit tests: matching, price-time priority, cancellation, spread
 ```
@@ -135,7 +136,9 @@ The order book's matching engine is covered independently of Mesa in
 clearing, cancellation, multi-trade clearing). `tests/test_model.py` adds
 integration-level invariant checks — including that no agent ever transacts
 at a loss relative to its private value, and that a trader with a completed
-trade never reappears in the order book. The scripted run
+trade never reappears in the order book. `tests/test_dashboard.py` renders
+the Solara page, so a dashboard that only fails in the browser is caught.
+The scripted run
 (`run_simulation.py`) additionally verifies empirically that simulated
 transaction prices converge toward the theoretical equilibrium price implied
 by the sampled supply/demand curves, consistent with the original Gode &
