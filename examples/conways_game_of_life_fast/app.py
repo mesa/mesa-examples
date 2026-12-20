@@ -1,18 +1,41 @@
-from mesa.visualization import SolaraViz, make_plot_component, make_space_component
-from model import GameOfLifeModel
+from mesa.visualization import (
+    SolaraViz,
+    SpaceRenderer,
+    make_plot_component,
+)
+from mesa.visualization.components import PropertyLayerStyle
 
-propertylayer_portrayal = {
-    "cell_layer": {
-        "color": "Black",
-        "alpha": 1,
-        "colorbar": False,
-    },
-}
+try:
+    from .model import GameOfLifeModel
+except ImportError:
+    from model import GameOfLifeModel
+
+
+def propertylayer_portrayal(layer):
+    return PropertyLayerStyle(
+        color="black",
+        alpha=1.0,
+        colorbar=False,
+        vmin=0,
+        vmax=1,
+    )
+
+
+def post_process(ax):
+    ax.set_aspect("equal")
+    ax.set_xticks([])
+    ax.set_yticks([])
+
 
 model_params = {
+    "rng": {
+        "type": "InputText",
+        "value": 42,
+        "label": "Random Seed",
+    },
     "width": {
         "type": "SliderInt",
-        "value": 30,
+        "value": 50,
         "label": "Width",
         "min": 5,
         "max": 60,
@@ -20,7 +43,7 @@ model_params = {
     },
     "height": {
         "type": "SliderInt",
-        "value": 30,
+        "value": 50,
         "label": "Height",
         "min": 5,
         "max": 60,
@@ -29,21 +52,36 @@ model_params = {
     "alive_fraction": {
         "type": "SliderFloat",
         "value": 0.2,
-        "label": "Cells alive",
+        "label": "Cells initially alive",
         "min": 0,
         "max": 1,
         "step": 0.01,
     },
 }
 
-gol = GameOfLifeModel()
+# Create initial model instance
+model1 = GameOfLifeModel()
 
-layer_viz = make_space_component(propertylayer_portrayal=propertylayer_portrayal)
+renderer = SpaceRenderer(model1, backend="matplotlib").setup_propertylayer(
+    propertylayer_portrayal
+)
+# Only draw the property layer because cells are stored in a grid property layer
+# rather than as individual agents.
+renderer.draw_propertylayer()
+renderer.post_process = post_process
+
 TotalAlivePlot = make_plot_component("Cells alive")
 
+# Create the SolaraViz page. This will automatically create a server and display the
+# visualization elements in a web browser.
+# Display it using the following command in the example directory:
+# solara run app.py
+# It will automatically update and display any changes made to this file
 page = SolaraViz(
-    gol,
-    components=[layer_viz, TotalAlivePlot],
+    model1,
+    renderer,
+    components=[TotalAlivePlot],
     model_params=model_params,
-    name="Game of Life Model",
+    name="Game of Life (Fast)",
 )
+page  # noqa: B018
