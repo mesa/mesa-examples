@@ -45,6 +45,10 @@ class Citizen(CellAgent):
                     if i.state == "infected":
                         infected_pos.append(i.cell.coordinate)
 
+                # The last infection can resolve before quarantine is reassessed.
+                if not infected_pos:
+                    return
+
                 possible_ops = self.cell.connections.values()
                 emptys = []
                 for i in possible_ops:
