@@ -40,3 +40,31 @@ def test_no_spread_after_resolution(neighbors):
         model.step()
     assert first.state == "immune"
     assert second.state == "healthy"
+
+
+def test_last_infections_resolve_during_quarantine():
+    """A later citizen stays put until quarantine lifts on the next step."""
+    model = PathogenModel(
+        n=4,
+        infn=3,
+        width=6,
+        height=1,
+        compliance=1,
+        quarantine_threshold_strt=2,
+        quarantine_threshold_stp=1,
+        rng=42,
+    )
+    for x, citizen in zip((0, 1, 2, 5), model.agents, strict=True):
+        citizen.move_to(model.grid[(x, 0)])
+
+    last = model.agents[3]
+    model.run_until(9)
+    assert model.quarantine_status
+    before = last.cell
+    model.step()
+    assert last.cell is before
+    assert model.quarantine_status
+
+    model.step()
+    assert not model.quarantine_status
+    assert last.cell is not before
