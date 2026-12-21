@@ -64,6 +64,8 @@ def test_geo_schelling_stops_only_when_all_agents_are_happy():
 
     random.seed(0)
     model = GeoSchelling()
+    # shuffle_do() draws from the model's own generator, so seed it too
+    model.random.seed(0)
     n_regions = len(model.agents)
     n_occupied = sum(a.atype is not None for a in model.agents)
 
