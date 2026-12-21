@@ -20,6 +20,22 @@ def make_agent(agent):
 # Even the smallest grid must fit 300 citizens, and the smallest population
 # must allow 20 initial infections.
 model_params = {
+    "spread_chance": {
+        "type": "SliderFloat",
+        "value": 0.6,
+        "label": "Transmission probability per exposed turn",
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.05,
+    },
+    "death_chance": {
+        "type": "SliderFloat",
+        "value": 0.1,
+        "label": "Death probability per infection",
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.05,
+    },
     "compliance": {
         "type": "SliderFloat",
         "value": 0.7,

@@ -103,3 +103,22 @@ def test_invalid_population():
         PathogenModel(n=7, width=3, height=2)
     with pytest.raises(ValueError, match="infn"):
         PathogenModel(n=3, infn=4)
+
+
+@pytest.mark.parametrize(
+    "spread, death, expected",
+    [(0, 0, ["immune", "healthy"]), (1, 1, ["dead", "dead"])],
+)
+def test_probability_extremes(spread, death, expected):
+    model = PathogenModel(
+        n=2, infn=1, width=2, height=1, rng=42, spread_chance=spread, death_chance=death
+    )
+    model.run_for(11)
+    assert [citizen.state for citizen in model.agents] == expected
+
+
+@pytest.mark.parametrize("parameter", ["spread_chance", "death_chance"])
+@pytest.mark.parametrize("value", [-0.01, 1.01])
+def test_invalid_probability(parameter, value):
+    with pytest.raises(ValueError, match=parameter):
+        PathogenModel(**{parameter: value})
