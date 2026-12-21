@@ -48,7 +48,7 @@ def test_spread_on_recovery_step(neighbors, reverse, expected, monkeypatch):
 
 
 def test_last_infections_resolve_during_quarantine():
-    """A later citizen stays put until quarantine lifts on the next step."""
+    """The final turn ends quarantine without moving the later citizen."""
     model = PathogenModel(
         n=4,
         infn=3,
@@ -72,11 +72,11 @@ def test_last_infections_resolve_during_quarantine():
     with patch.object(model.random, "shuffle"):
         model.step()
     assert last.cell is before
-    assert model.quarantine_status
-
-    model.step()
+    assert not model.running
     assert not model.quarantine_status
-    assert last.cell is not before
+    data = model.datacollector.get_model_vars_dataframe()
+    assert data["infected"].iloc[-1] == 0
+    assert data["quarantine"].iloc[-1] == 0
 
 
 def test_report_infections_at_end_of_step(neighbors):
@@ -122,3 +122,17 @@ def test_probability_extremes(spread, death, expected):
 def test_invalid_probability(parameter, value):
     with pytest.raises(ValueError, match=parameter):
         PathogenModel(**{parameter: value})
+
+
+@pytest.mark.parametrize("infn, duration", [(0, 0), (1, 10)])
+def test_stop_at_extinction(infn, duration):
+    """No more movement or observations after the last infection resolves."""
+    model = PathogenModel(n=5, infn=infn, spread_chance=0, rng=42)
+    model.run_model()
+    assert not model.running
+    assert model.time == duration
+    assert model.infected_count == 0
+    positions = [citizen.cell for citizen in model.agents]
+    model.run_for(5)
+    assert [citizen.cell for citizen in model.agents] == positions
+    assert len(model.datacollector.get_model_vars_dataframe()) == duration + 1
