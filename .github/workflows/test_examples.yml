@@ -58,5 +58,5 @@ jobs:
         pip install -U "mesa[network] @ git+https://github.com/mesa/mesa@main"
     - name: Test with pytest
       run: pytest -rA -Werror -Wdefault::PendingDeprecationWarning test_examples.py
-    - name: Test antibody KO recovery
-      run: pytest -rA -Werror -Wdefault::PendingDeprecationWarning examples/virus_antibody/test_virus_antibody_ko.py
+    - name: Test virus-antibody model
+      run: pytest -rA -Werror -Wdefault::PendingDeprecationWarning examples/virus_antibody

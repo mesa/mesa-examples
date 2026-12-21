@@ -1,56 +1,50 @@
-"""Regression coverage for event-driven knockout recovery."""
+"""Regression tests for scheduled antibody recovery."""
 
-from types import SimpleNamespace
+from unittest.mock import patch
 
 import numpy as np
 import pytest
-from mesa import Model
-from mesa.experimental.continuous_space import ContinuousSpace
-from virus_antibody.agents import AntibodyAgent
-
-
-class MovementModel(Model):
-    """Activate the test agent once per scheduled model step."""
-
-    def step(self):
-        self.agents.do("step")
+from virus_antibody.agents import AntibodyAgent, VirusAgent
+from virus_antibody.model import VirusAntibodyModel
 
 
 @pytest.fixture
-def antibody():
-    model = MovementModel(rng=42)
-    space = ContinuousSpace([[0, 10], [0, 10]], torus=True, random=model.random)
-    return AntibodyAgent(model, space, duplication_rate=0, initial_position=(1, 1))
+def encounter():
+    """Place an antibody and an unfamiliar virus within reach of each other."""
+    model = VirusAntibodyModel(
+        rng=42,
+        initial_antibody=1,
+        initial_viruses=1,
+        antibody_duplication_rate=0,
+        virus_duplication_rate=0,
+    )
+    antibody = model.agents_by_type[AntibodyAgent][0]
+    virus = model.agents_by_type[VirusAgent][0]
+    antibody.position = virus.position = (10, 10)
+    return model, antibody, virus
 
 
-def test_recovery_preserves_the_number_of_skipped_activations(antibody):
-    model = antibody.model
-    # Trigger KO from within a scheduled step, just as in the example.
-    opponent = SimpleNamespace(dna=[0, 1, 2])
-    initial_position = antibody.position.copy()
-    original_step = antibody.step
-
-    def trigger_ko():
-        antibody.step = original_step
-        antibody.engage_virus(opponent)
-
-    antibody.step = trigger_ko
+def test_recovery_preserves_the_number_of_skipped_activations(encounter):
+    model, antibody, virus = encounter
     model.step()
+    assert antibody.health == 1
 
+    # Keep the virus out of sight so the antibody can move freely on recovery.
+    virus.position = (60, 60)
+    position = antibody.position.copy()
     for _ in range(antibody.ko_timeout):
         model.step()
-        np.testing.assert_array_equal(antibody.position, initial_position)
+        np.testing.assert_array_equal(antibody.position, position)
 
     assert antibody.target is None
     model.step()
-    assert not np.array_equal(antibody.position, initial_position)
+    assert not np.array_equal(antibody.position, position)
 
 
-def test_fatal_knockout_does_not_schedule_recovery(antibody, monkeypatch):
-    def unexpected_recovery(*args, **kwargs):
-        pytest.fail("a removed agent should not schedule recovery")
-
-    monkeypatch.setattr(antibody.model, "schedule_event", unexpected_recovery)
+def test_fatal_knockout_does_not_schedule_recovery(encounter):
+    model, antibody, virus = encounter
     antibody.health = 1
-    antibody.engage_virus(SimpleNamespace(dna=[0, 1, 2]))
-    assert antibody not in antibody.model.agents
+    with patch.object(model, "schedule_event") as schedule_event:
+        antibody.engage_virus(virus)
+    schedule_event.assert_not_called()
+    assert antibody not in model.agents

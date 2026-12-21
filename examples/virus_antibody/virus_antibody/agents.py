@@ -27,8 +27,10 @@ class CellularAgent(ContinuousSpaceAgent):
 
 
 class AntibodyAgent(CellularAgent):
-    """An Antibody agent. They move randomly until they see a virus, go fight it.
-    If they lose, stay KO for a bit, lose health and back to random moving.
+    """An antibody that pursues viruses and shares their DNA with nearby antibodies.
+
+    After surviving a knockout, it can still communicate and duplicate.
+    A scheduled recovery lets it move again after skipping ko_timeout activations.
     """
 
     speed = 1.5
@@ -104,7 +106,6 @@ class AntibodyAgent(CellularAgent):
         clone.st_memory = deque(maxlen=self.memory_capacity)
         clone.st_memory.extend([item for item in self.st_memory if item])
         clone.lt_memory = [item for item in self.lt_memory if item]
-        clone.target = None
 
     def move(self):
         # Dereference weakref if needed
@@ -162,8 +163,7 @@ class AntibodyAgent(CellularAgent):
 
     def _recover_from_ko(self):
         """Clear the KO state when the scheduled timeout expires."""
-        if isinstance(self.target, weakref.ReferenceType) and self.target() is self:
-            self.target = None
+        self.target = None
 
 
 class VirusAgent(CellularAgent):
