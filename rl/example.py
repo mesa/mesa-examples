@@ -22,9 +22,12 @@ train_model(
 )
 
 # Running the model and visualizing it
-server = run_model(path="checkpoints")
-# You can also run pre-trained checkpoints by cloning them first:
+server = run_model(model_path="checkpoints")
+# You can also run pre-trained checkpoints by cloning them first.
+# Make sure Git LFS is installed and enabled (`git lfs install`) before cloning,
+# otherwise the checkpoint `.pkl` files will only be LFS pointer files:
+# git lfs install
 # git clone https://huggingface.co/projectmesa/rl_models/
-# server = run_model(path='rl_models/epstein_civil_violence')
+# server = run_model(model_path="rl_models/epstein_civil_violence")
 server.port = 6005
 server.launch(open_browser=True)
