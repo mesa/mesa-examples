@@ -68,3 +68,15 @@ def test_last_infections_resolve_during_quarantine():
     model.step()
     assert not model.quarantine_status
     assert last.cell is not before
+
+
+def test_report_infections_at_end_of_step(neighbors):
+    """The first recorded step includes infections acquired on that step."""
+    model, _, _ = neighbors
+    assert model.infected_count == 1
+    with patch.object(model.random, "random", return_value=0.9):
+        model.step()
+    assert model.infected_count == 2
+    data = model.datacollector.get_model_vars_dataframe()
+    assert data["infected"].tolist() == [1, 2]
+    assert data["healthy"].tolist() == [1, 0]
