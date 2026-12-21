@@ -22,8 +22,7 @@ analyzing changes in infection, death and immunity rates.
 
 ## How It Works
 
-1. **Initialization** — citizens are placed randomly on a Grid(OrthogonalMooreGrid).
-   A configurable number are set initially as infected.
+1. **Initialization** — each citizen starts in a distinct, randomly chosen cell. Movement is limited to empty cells. Choose `0 <= infn <= n <= width * height` so that every citizen fits and the initial infections fit the population.
 2. **Disease Spread** — each step, healthy agents check their neighbours including diagonals.
    If any are infected, there is a configurable chance of transmission.
    No latency period — infection is immediate on contact,chance of getting an infection is 60%.

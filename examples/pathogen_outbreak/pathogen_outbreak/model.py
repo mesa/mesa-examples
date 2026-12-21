@@ -25,6 +25,11 @@ class PathogenModel(Model):
         compliance=0.25,
         rng=None,
     ):
+        if not 0 <= n <= width * height:
+            raise ValueError("n must be between 0 and the number of grid cells")
+        if not 0 <= infn <= n:
+            raise ValueError("infn must be between 0 and n")
+
         super().__init__(rng=rng)
         self.compliance_rate = compliance
         self.quarantine_thresh_up = quarantine_threshold_strt
@@ -33,7 +38,7 @@ class PathogenModel(Model):
         self.quarantine_status = False
 
         self.grid = OrthogonalMooreGrid(
-            (width, height), capacity=None, torus=False, random=self.random
+            (width, height), capacity=1, torus=False, random=self.random
         )
 
         self.datacollector = DataCollector(
@@ -46,13 +51,12 @@ class PathogenModel(Model):
             }
         )
 
-        for _ in range(n):
-            agent = Citizen(self)
-            cell = self.random.choice(list(self.grid.all_cells.cells))
-            agent.move_to(cell)
-
-        for i in range(infn):
-            self.agents[i].infect()
+        cells = self.random.sample(self.grid.all_cells.cells, n)
+        for i, cell in enumerate(cells):
+            citizen = Citizen(self)
+            citizen.move_to(cell)
+            if i < infn:
+                citizen.infect()
 
         self.datacollector.collect(self)
 

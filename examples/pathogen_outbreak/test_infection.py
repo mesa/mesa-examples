@@ -11,8 +11,6 @@ def neighbors():
     """Keep two citizens adjacent, with the infected citizen acting first."""
     model = PathogenModel(n=2, infn=1, width=2, height=1, rng=42)
     first, second = model.agents
-    first.move_to(model.grid[(0, 0)])
-    second.move_to(model.grid[(1, 0)])
     return model, first, second
 
 
@@ -54,6 +52,8 @@ def test_last_infections_resolve_during_quarantine():
         quarantine_threshold_stp=1,
         rng=42,
     )
+    for citizen in model.agents:
+        citizen.cell = None
     for x, citizen in zip((0, 1, 2, 5), model.agents, strict=True):
         citizen.move_to(model.grid[(x, 0)])
 
@@ -80,3 +80,17 @@ def test_report_infections_at_end_of_step(neighbors):
     data = model.datacollector.get_model_vars_dataframe()
     assert data["infected"].tolist() == [1, 2]
     assert data["healthy"].tolist() == [1, 0]
+
+
+def test_full_grid():
+    """Every citizen has a distinct cell even at maximum density."""
+    model = PathogenModel(n=12, infn=2, width=3, height=4, rng=42)
+    assert len({citizen.cell for citizen in model.agents}) == 12
+    assert all(cell.capacity == 1 for cell in model.grid.all_cells.cells)
+
+
+def test_invalid_population():
+    with pytest.raises(ValueError, match="grid cells"):
+        PathogenModel(n=7, width=3, height=2)
+    with pytest.raises(ValueError, match="infn"):
+        PathogenModel(n=3, infn=4)
