@@ -66,6 +66,6 @@ class PathogenModel(Model):
         elif self.infected_count < self.quarantine_thresh_lw:
             self.quarantine_status = False
 
-        self.agents.do("step")
+        self.agents.shuffle_do("step")
         self.infected_count = c_infected(self)
         self.datacollector.collect(self)

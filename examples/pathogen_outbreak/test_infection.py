@@ -8,7 +8,7 @@ from pathogen_outbreak.model import PathogenModel
 
 @pytest.fixture
 def neighbors():
-    """Keep two citizens adjacent, with the infected citizen acting first."""
+    """Keep two citizens adjacent and infect the first one."""
     model = PathogenModel(n=2, infn=1, width=2, height=1, rng=42)
     first, second = model.agents
     return model, first, second
@@ -29,15 +29,22 @@ def test_infection_duration(neighbors):
         assert second.state == "immune"
 
 
-def test_no_spread_after_resolution(neighbors):
-    """A later neighbor cannot catch the infection on the recovery step."""
+@pytest.mark.parametrize("reverse, expected", [(False, "healthy"), (True, "infected")])
+def test_spread_on_recovery_step(neighbors, reverse, expected, monkeypatch):
+    """Only neighbors acting before recovery can still catch the infection."""
     model, first, second = neighbors
     with patch.object(model.random, "random", return_value=0.2):
         model.run_until(9)
+
+    def order(agents):
+        if reverse:
+            agents.reverse()
+
+    monkeypatch.setattr(model.random, "shuffle", order)
     with patch.object(model.random, "random", return_value=0.9):
         model.step()
     assert first.state == "immune"
-    assert second.state == "healthy"
+    assert second.state == expected
 
 
 def test_last_infections_resolve_during_quarantine():
@@ -61,7 +68,9 @@ def test_last_infections_resolve_during_quarantine():
     model.run_until(9)
     assert model.quarantine_status
     before = last.cell
-    model.step()
+    # Let all infected citizens act before the healthy one.
+    with patch.object(model.random, "shuffle"):
+        model.step()
     assert last.cell is before
     assert model.quarantine_status
 
