@@ -62,12 +62,12 @@ model_params = {
 # Create initial model instance
 model1 = GameOfLifeModel()
 
-renderer = SpaceRenderer(model1, backend="matplotlib").setup_propertylayer(
+renderer = SpaceRenderer(model1, backend="matplotlib").setup_property_layer(
     propertylayer_portrayal
 )
 # Only draw the property layer because cells are stored in a grid property layer
 # rather than as individual agents.
-renderer.draw_propertylayer()
+renderer.draw_property_layer()
 renderer.post_process = post_process
 
 TotalAlivePlot = make_plot_component("Cells alive")

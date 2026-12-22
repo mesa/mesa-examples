@@ -1,18 +1,18 @@
 ## Conway's Game of Life (Fast)
-This example demonstrates a fast and efficient implementation of Conway's Game of Life using the [`PropertyLayer`](https://github.com/mesa/mesa/pull/1898) from the Mesa framework.
+This example demonstrates a fast, vectorized implementation of Conway's Game of Life using a grid property layer on Mesa's `OrthogonalMooreGrid` and `scipy.signal.convolve2d` versus the traditional [Mesa implementation](https://mesa.readthedocs.io/latest/examples/basic/conways_game_of_life.html).
 
 ![GoL_fast_screenshot.png](GoL_fast_screenshot.png)
 
 ### Overview
-Conway's [Game of Life](https://en.wikipedia.org/wiki/Conway%27s_Game_of_Life) is a classic cellular automaton where each cell on a grid can either be alive or dead. The state of each cell changes over time based on a set of simple rules that depend on the number of alive neighbors.
+Conway's [Game of Life](https://en.wikipedia.org/wiki/Conway%27s_Game_of_Life) is a classic cellular automaton where each cell on a grid is either alive or dead. The state of each cell changes over time based on a set of simple rules that depend on the number of live Moore neighbors.
 
 #### Key features:
-- **No grid or agents:** This implementation uses the `PropertyLayer` to manage the state of cells, eliminating the need for traditional grids or agents.
-- **Fast:** By using 2D convolution to count neighbors, the model efficiently applies the rules of the Game of Life across the entire grid.
-- **Toroidal:** The grid wraps around at the edges, creating a seamless, continuous surface.
+- **No agents (vectorized property layer):** Cell states are stored in a boolean grid property layer (`cell_layer`) on an `OrthogonalMooreGrid` with zero `Agent` instances, avoiding per-agent stepping overhead while staying compatible with Mesa's `SpaceRenderer`.
+- **Fast:** By using 2D convolution (`scipy.signal.convolve2d`) and NumPy logical operations, the model updates the entire grid in a single vectorized step.
+- **Toroidal:** The grid wraps around at the edges (`torus=True`, `boundary="wrap"`), creating a continuous surface.
 
 #### Performance
-The model is benchmarked in https://github.com/mesa/mesa/pull/1898#issuecomment-1849000346 to be about 100x faster over a traditional implementation.
+The vectorized property-layer approach was benchmarked in https://github.com/mesa/mesa/pull/1898#issuecomment-1849000346 to be about 100x faster than a traditional per-agent implementation.
 
 ![runtime_comparison](https://github.com/mesa/mesa/assets/15776622/d30232c6-e23b-499b-8698-14695a95e627)
 
@@ -20,37 +20,44 @@ The model is benchmarked in https://github.com/mesa/mesa/pull/1898#issuecomment-
 
 ### Getting Started
 #### Prerequisites
-- Python 3.10 or higher
-- Mesa 2.3 or higher (3.0.0b0 or higher for the visualisation)
+- Python 3.11 or higher 
+- Mesa 4.0 
 - NumPy and SciPy
 
-#### Running the Model
-To run the model, open a new file or notebook and add:
+Install dependencies with either Mesa 4.0 (pre-release) or Mesa 3.4+:
 
-```Python
+```bash
+# Mesa 4.0 (development / pre-release)
+pip install -U --pre "mesa[rec]>=4.0.0a0" scipy
+
+```
+
+#### Running the Model
+To run the model programmatically in Python or a notebook:
+
+```python
 from model import GameOfLifeModel
-model = GameOfLifeModel(width=10, height=10, alive_fraction=0.2)
-for i in range(10):
+
+model = GameOfLifeModel(width=50, height=50, alive_fraction=0.2, rng=42)
+for _ in range(10):
     model.step()
 ```
-Or to run visualized with Solara, run in your terminal:
+
+To run the interactive Solara visualization, run from inside `examples/conways_game_of_life_fast`:
 
 ```bash
 solara run app.py
 ```
 
 ### Understanding the Code
-- **Model initialization:** The grid is represented by a `PropertyLayer` where each cell is randomly initialized as alive or dead based on a given probability.
-- **`PropertyLayer`:** In the `cell_layer` (which is a `PropertyLayer`), each cell has either a value of 1 (alive) or 0 (dead).
-- **Step function:** Each simulation step calculates the number of alive neighbors for each cell and applies the Game of Life rules.
-- **Data collection:** The model tracks and reports the number of alive cells and the fraction of the grid that is alive.
+- **Model initialization (`model.py`):** Creates a toroidal `OrthogonalMooreGrid` and attaches a boolean property layer named `cell_layer`, randomly initialized via `self.rng.choice(...)` using `alive_fraction` and an optional `rng` seed.
+- **Property layer compatibility:** `self.cell_layer_data` binds directly to the underlying NumPy array of `self.grid.cell_layer` (`layer` on Mesa 4.0 or `layer.data` on Mesa 3.4), allowing in-place updates (`self.cell_layer_data[:] = ...`) without copying on every step.
+- **Step function:** Counts live Moore neighbors with `scipy.signal.convolve2d(..., mode="same", boundary="wrap")` and applies Conway's survival/birth rules using vectorized NumPy logical operations.
+- **Data collection:** Tracks `"Cells alive"` and `"Fraction alive"` via `DataCollector` starting from step 0 and at every subsequent step.
+- **Visualization (`app.py`):** Uses Mesa's standard `SpaceRenderer` (`backend="matplotlib"`) with `PropertyLayerStyle` and `SolaraViz` (consistent with Mesa's core `conways_game_of_life` example), alongside a `"Cells alive"` line plot via `make_plot_component`.
 
 ### Customization
-You can easily modify the model parameters such as grid size and initial alive fraction to explore different scenarios. You can also add more metrics or visualisations.
+You can adjust `width`, `height`, `alive_fraction`, and `rng` (random seed) either when instantiating `GameOfLifeModel` or interactively via the Solara sidebar controls.
 
 ### Summary
-This example provides a fast approach to modeling cellular automata using Mesa's `PropertyLayer`.
-
-### Future work
-Add visualisation of the `PropertyLayer` in SolaraViz. See:
-- https://github.com/mesa/mesa/issues/2138
+This example provides a fast vectorized approach to modeling cellular automata in Mesa using grid property layers and NumPy/SciPy vectorization.
