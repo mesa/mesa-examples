@@ -208,8 +208,6 @@ class AcoTspModel(mesa.Model):
         )
         self.datacollector.collect(self)  # Collect initial state at steps=0
 
-        self.running = True
-
     def update_pheromone(self, q: float = 100, ro: float = 0.5):
         # tau_ij(t+1) = (1-ro)*tau_ij(t) + delta_tau_ij(t)
         # delta_tau_ij(t) = sum_k^M {Q/L^k} * I[i,j \in T^k]
@@ -228,6 +226,7 @@ class AcoTspModel(mesa.Model):
 
     def step(self):
         """A model step. Used for activating the agents and collecting data."""
+        self.num_steps += 1
         self.agents.shuffle_do("step")
         self.update_pheromone()
 
@@ -245,6 +244,6 @@ class AcoTspModel(mesa.Model):
         self.best_distance_iter = best_instance_iter
 
         if self.num_steps >= self.max_steps:
-            self.running = False
+            self.stop()
 
         self.datacollector.collect(self)
