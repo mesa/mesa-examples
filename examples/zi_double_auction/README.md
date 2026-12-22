@@ -137,7 +137,7 @@ clearing, cancellation, multi-trade clearing). `tests/test_model.py` adds
 integration-level invariant checks — including that no agent ever transacts
 at a loss relative to its private value, and that a trader with a completed
 trade never reappears in the order book. `tests/test_dashboard.py` renders
-the Solara page, so a dashboard that only fails in the browser is caught.
+the Solara page headlessly to catch component rendering errors.
 The scripted run
 (`run_simulation.py`) additionally verifies empirically that simulated
 transaction prices converge toward the theoretical equilibrium price implied
