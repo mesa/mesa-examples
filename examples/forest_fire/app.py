@@ -1,8 +1,8 @@
 from forest_fire.model import ForestFire
 from mesa.visualization import (
     SolaraViz,
+    SpaceRenderer,
     make_plot_component,
-    make_space_component,
 )
 from mesa.visualization.user_param import (
     Slider,
@@ -32,17 +32,20 @@ def post_process_lines(ax):
     ax.legend(loc="center left", bbox_to_anchor=(1, 0.9))
 
 
-space_component = make_space_component(
-    forest_fire_portrayal,
-    draw_grid=False,
-    post_process=post_process_space,
-)
 lineplot_component = make_plot_component(
     COLORS,
     post_process=post_process_lines,
 )
 
 model = ForestFire()
+# The old space drawer took draw_grid=False; hide the grid lines the renderer draws instead.
+renderer = (
+    SpaceRenderer(model, backend="matplotlib")
+    .setup_structure(alpha=0)
+    .setup_agents(forest_fire_portrayal)
+)
+renderer.render()
+renderer.post_process = post_process_space
 model_params = {
     "height": 100,
     "width": 100,
@@ -50,7 +53,8 @@ model_params = {
 }
 page = SolaraViz(
     model,
-    components=[space_component, lineplot_component],
+    renderer,
+    components=[lineplot_component],
     model_params=model_params,
     name="Forest Fire",
 )
