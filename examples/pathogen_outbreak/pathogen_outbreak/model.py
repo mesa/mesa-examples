@@ -29,7 +29,7 @@ class PathogenModel(Model):
         self.compliance_rate = compliance
         self.quarantine_thresh_up = quarantine_threshold_strt
         self.quarantine_thresh_lw = quarantine_threshold_stp
-        self.infected_count = 0
+        self.infected_count = infn
         self.quarantine_status = False
 
         self.grid = OrthogonalMooreGrid(
@@ -40,7 +40,7 @@ class PathogenModel(Model):
             model_reporters={
                 "healthy": partial(count_state, "healthy"),
                 "immune": partial(count_state, "immune"),
-                "infected": c_infected,
+                "infected": "infected_count",
                 "dead": partial(count_state, "dead"),
                 "quarantine": lambda i: int(i.quarantine_status),
             }
@@ -52,18 +52,16 @@ class PathogenModel(Model):
             agent.move_to(cell)
 
         for i in range(infn):
-            self.agents[i].state = "infected"
+            self.agents[i].infect()
 
         self.datacollector.collect(self)
 
     def step(self):
-        self.infected_count = c_infected(self)
-
         if self.infected_count > self.quarantine_thresh_up:
             self.quarantine_status = True
         elif self.infected_count < self.quarantine_thresh_lw:
             self.quarantine_status = False
 
-        self.datacollector.collect(self)
-
         self.agents.do("step")
+        self.infected_count = c_infected(self)
+        self.datacollector.collect(self)

@@ -4,8 +4,8 @@ from matplotlib.markers import MarkerStyle
 from mesa.visualization import (
     Slider,
     SolaraViz,
+    SpaceRenderer,
     make_plot_component,
-    make_space_component,
 )
 from virus_antibody.agents import AntibodyAgent, VirusAgent
 from virus_antibody.model import VirusAntibodyModel
@@ -113,16 +113,13 @@ agents_lineplot_component = make_plot_component(
     post_process=post_process_lines,
 )
 
-agent_portrayal_component = make_space_component(
-    agent_portrayal=agent_portrayal, backend="matplotlib"
-)
+renderer = SpaceRenderer(model, backend="matplotlib").setup_agents(agent_portrayal)
+renderer.render()
 
 page = SolaraViz(
     model,
-    components=[
-        agent_portrayal_component,
-        agents_lineplot_component,
-    ],
+    renderer,
+    components=[agents_lineplot_component],
     model_params=model_params,
     name="Virus/Antibody",
 )
