@@ -51,11 +51,12 @@ class SchellingAgent(mg.GeoAgent):
                 else:
                     different += 1
 
-        # If unhappy, move:
+        # Unhappy occupants can move only if there is a vacancy.
         if similar < different:
-            # Select an empty region
             empties = [a for a in self.model.space.agents if a.atype is None]
-            # Switch atypes
+            if not empties:
+                return
+
             new_region = random.choice(empties)
             new_region.atype = self.atype
             self.atype = None
@@ -104,10 +105,7 @@ class GeoSchelling(mesa.Model):
         ).to_file("data/schelling_agents.geojson", driver="GeoJSON")
 
     def step(self):
-        """Run one step of the model.
-
-        If All agents are happy, halt the model.
-        """
+        """Run one step and stop if everyone is happy or all regions are occupied."""
         self.happy = 0  # Reset counter of happy agents
         # Only step the regions that are occupied now, so that an agent that moves
         # doesn't act again in its new region during the same step.
@@ -115,7 +113,7 @@ class GeoSchelling(mesa.Model):
         occupied.shuffle_do("step")
         self.datacollector.collect(self)
 
-        if self.happy == len(occupied):
+        if self.happy == len(occupied) or len(occupied) == len(self.agents):
             self.running = False
 
         if not self.running and self.export_data:
