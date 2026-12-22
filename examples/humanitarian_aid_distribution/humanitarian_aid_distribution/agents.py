@@ -109,18 +109,16 @@ class Beneficiary(CellAgent):
             self.state = "dead"
             self.remove()
             return
-        elif max_need < self.COMFORT:
-            self.state = "wandering"  # Normal life
+
+        if max_need < self.CRITICAL:
             self.is_critical = False
             self.cancel_death_event()
-        elif max_need < self.SURVIVAL:
-            self.state = "opportunistic"  # Seek help when convenient
-            self.is_critical = False
-            self.cancel_death_event()
-        elif max_need < self.CRITICAL:
-            self.state = "seeking"  # Actively seek help
-            self.is_critical = False  # Not yet critical in terms of "about to die" logic, but prioritizing help
-            self.cancel_death_event()
+            if max_need < self.COMFORT:
+                self.state = "wandering"  # Normal life
+            elif max_need < self.SURVIVAL:
+                self.state = "opportunistic"  # Seek help when convenient
+            else:
+                self.state = "seeking"  # Actively seek help
         else:
             self.state = "desperate"  # Desperate help seeking
             self.is_critical = True
