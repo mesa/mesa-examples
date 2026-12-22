@@ -58,5 +58,5 @@ jobs:
         pip install -U "mesa[network] @ git+https://github.com/mesa/mesa@main"
     - name: Test with pytest
       run: pytest -rA -Werror -Wdefault::PendingDeprecationWarning test_examples.py
-    - name: Test virus-antibody and pathogen outbreak models
-      run: pytest -rA -Werror -Wdefault::PendingDeprecationWarning examples/virus_antibody examples/pathogen_outbreak
+    - name: Test virus-antibody, pathogen outbreak, and forest fire models
+      run: pytest -rA -Werror -Wdefault::PendingDeprecationWarning examples/virus_antibody examples/pathogen_outbreak examples/forest_fire

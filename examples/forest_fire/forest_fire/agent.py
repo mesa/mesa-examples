@@ -14,15 +14,21 @@ class TreeCell(FixedAgent):
 
         Args:
             model: standard model reference for agent.
+            cell: The cell in which the tree is located.
         """
         super().__init__(model)
         self.condition = "Fine"
         self.cell = cell
 
-    def step(self):
-        """If the tree is on fire, spread it to fine trees nearby."""
-        if self.condition == "On Fire":
-            for neighbor in self.cell.neighborhood.agents:
-                if neighbor.condition == "Fine":
-                    neighbor.condition = "On Fire"
-            self.condition = "Burned Out"
+    def ignite(self):
+        """Catch fire and schedule spreading and burning out one time unit later."""
+        if self.condition != "Fine":
+            return
+        self.condition = "On Fire"
+        self.model.schedule_event(self.burn, after=1)
+
+    def burn(self):
+        """Spread fire to fine neighbors and burn out."""
+        for neighbor in self.cell.neighborhood.agents:
+            neighbor.ignite()
+        self.condition = "Burned Out"

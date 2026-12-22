@@ -1,5 +1,6 @@
 import mesa
 from mesa.discrete_space import OrthogonalMooreGrid
+from mesa.time import Priority, Schedule
 
 from .agent import TreeCell
 
@@ -13,11 +14,11 @@ class ForestFire(mesa.Model):
         Args:
             width, height: The size of the grid to model
             density: What fraction of grid cells have a tree in them.
+            rng: Random number generator seed.
         """
         super().__init__(rng=rng)
 
         # Set up model objects
-
         self.grid = OrthogonalMooreGrid((width, height), capacity=1, random=self.random)
         self.datacollector = mesa.DataCollector(
             {
@@ -34,15 +35,22 @@ class ForestFire(mesa.Model):
                 new_tree = TreeCell(self, cell)
                 # Set all trees in the first column on fire.
                 if cell.coordinate[0] == 0:
-                    new_tree.condition = "On Fire"
+                    new_tree.ignite()
 
         self.running = True
         self.datacollector.collect(self)
 
-    def step(self):
-        """Advance the model by one step."""
-        self.agents.shuffle_do("step")
-        # collect data
+        # Disable the default Priority.HIGH step schedule and collect after
+        # scheduled burn events at each integer tick.
+        self._default_schedule.cancel()
+        self.schedule_recurring(
+            self._collect_step,
+            Schedule(interval=1, start=1),
+            priority=Priority.LOW,
+        )
+
+    def _collect_step(self):
+        """Collect data after burn events at this tick and halt if no fire remains."""
         self.datacollector.collect(self)
 
         # Halt if no more fire
