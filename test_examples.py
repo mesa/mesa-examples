@@ -43,3 +43,21 @@ def test_model_steps(model_class):
     model = model_class()  # Assume no arguments are needed
     model.run_for(10)
     assert model.time == 10.0
+
+
+def test_hotelling_store_reporters():
+    """Each store should have a column for each metric under its own ID."""
+    hotelling = importlib.import_module("examples.hotelling_law.hotelling_law.model")
+    model = hotelling.HotellingModel(n_stores=3, rng=42)
+    expected = {}
+    for i, store in enumerate(model.agents_by_type[hotelling.StoreAgent], start=1):
+        store.price = 10 + i
+        store.market_share = i
+        prefix = f"Store_{store.unique_id}"
+        expected[f"{prefix}_Price"] = store.price
+        expected[f"{prefix}_Market Share"] = store.market_share
+        expected[f"{prefix}_Revenue"] = store.price * store.market_share
+
+    model.datacollector.collect(model)
+    data = model.datacollector.get_model_vars_dataframe()
+    assert data.filter(regex="^Store_").iloc[0].to_dict() == expected

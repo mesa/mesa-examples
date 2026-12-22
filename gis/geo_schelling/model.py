@@ -59,7 +59,6 @@ class SchellingAgent(mg.GeoAgent):
             new_region = random.choice(empties)
             new_region.atype = self.atype
             self.atype = None
-            self.remove()
         else:
             self.model.happy += 1
 
@@ -110,10 +109,13 @@ class GeoSchelling(mesa.Model):
         If All agents are happy, halt the model.
         """
         self.happy = 0  # Reset counter of happy agents
-        self.agents.shuffle_do("step")
+        # Only step the regions that are occupied now, so that an agent that moves
+        # doesn't act again in its new region during the same step.
+        occupied = self.agents.select(lambda agent: agent.atype is not None)
+        occupied.shuffle_do("step")
         self.datacollector.collect(self)
 
-        if self.happy == len(self.agents):
+        if self.happy == len(occupied):
             self.running = False
 
         if not self.running and self.export_data:
