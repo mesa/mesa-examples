@@ -1,4 +1,4 @@
-from mesa.visualization import SolaraViz, make_plot_component, make_space_component
+from mesa.visualization import SolaraViz, SpaceRenderer, make_plot_component
 from mesa.visualization.components import AgentPortrayalStyle
 from pathogen_outbreak.model import PathogenModel
 
@@ -54,13 +54,15 @@ model_params = {
 
 model = PathogenModel(n=100, infn=5, width=25, height=25, rng=42)
 
-renderer = make_space_component(make_agent)
+renderer = SpaceRenderer(model, backend="matplotlib").setup_agents(make_agent)
+renderer.render()
 
 graph_ot = make_plot_component(["healthy", "infected", "immune", "dead", "quarantine"])
 
 page = SolaraViz(
     model,
-    components=[renderer, graph_ot],
+    renderer,
+    components=[graph_ot],
     model_params=model_params,
     name="Compliance/Quarantine during Outbreak Model",
 )
