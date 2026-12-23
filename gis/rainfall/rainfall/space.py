@@ -52,9 +52,9 @@ class CraterLake(mg.GeoSpace):
     def is_at_boundary(self, row_idx, col_idx):
         return (
             row_idx == 0
-            or row_idx == self.raster_layer.height
+            or row_idx == self.raster_layer.height - 1
             or col_idx == 0
-            or col_idx == self.raster_layer.width
+            or col_idx == self.raster_layer.width - 1
         )
 
     def move_raindrop(self, raindrop, new_pos):
