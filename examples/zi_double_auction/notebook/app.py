@@ -24,7 +24,7 @@ model_params = {
 
 page = SolaraViz(
     DoubleAuctionModel(n_buyers=25, n_sellers=25),
-    [
+    components=[
         make_plot_component("ClearingPrice"),
         make_plot_component("CumulativeVolume"),
         make_plot_component("Spread"),

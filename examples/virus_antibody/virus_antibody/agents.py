@@ -27,8 +27,10 @@ class CellularAgent(ContinuousSpaceAgent):
 
 
 class AntibodyAgent(CellularAgent):
-    """An Antibody agent. They move randomly until they see a virus, go fight it.
-    If they lose, stay KO for a bit, lose health and back to random moving.
+    """An antibody that pursues viruses and shares their DNA with nearby antibodies.
+
+    After surviving a knockout, it can still communicate and duplicate.
+    A scheduled recovery lets it move again after skipping ko_timeout activations.
     """
 
     speed = 1.5
@@ -57,7 +59,6 @@ class AntibodyAgent(CellularAgent):
 
         # Target & KO state
         self.target = None  # will hold a weakref.ref or None
-        self.ko_steps_left = 0
 
     def step(self):
         nearby_agents, _ = self.space.get_agents_in_radius(
@@ -105,8 +106,6 @@ class AntibodyAgent(CellularAgent):
         clone.st_memory = deque(maxlen=self.memory_capacity)
         clone.st_memory.extend([item for item in self.st_memory if item])
         clone.lt_memory = [item for item in self.lt_memory if item]
-        clone.target = None
-        clone.ko_steps_left = 0
 
     def move(self):
         # Dereference weakref if needed
@@ -118,11 +117,9 @@ class AntibodyAgent(CellularAgent):
 
         new_pos = None
 
-        # KO state: target refers back to self
+        # KO state: target refers back to self until scheduled recovery
         if target is self:
-            self.ko_steps_left -= 1
-            if self.ko_steps_left <= 0:
-                self.target = None
+            return
 
         # Random walk if no target
         elif target is None:
@@ -155,13 +152,18 @@ class AntibodyAgent(CellularAgent):
             self.health -= 1
             if self.health <= 0:
                 self.remove()
+                return "ko"
 
             self.st_memory.append(dna)
             self.lt_memory.append(dna)
-            self.ko_steps_left = self.ko_timeout
             # mark KO state by weak-ref back to self
             self.target = weakref.ref(self)
+            self.model.schedule_event(self._recover_from_ko, after=self.ko_timeout)
             return "ko"
+
+    def _recover_from_ko(self):
+        """Clear the KO state when the scheduled timeout expires."""
+        self.target = None
 
 
 class VirusAgent(CellularAgent):
