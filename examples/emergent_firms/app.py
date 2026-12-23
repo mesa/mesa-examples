@@ -25,6 +25,7 @@ class InitParams(BaseModel):
     num_friends: int = Field(default=2, ge=0, le=500)
     make_friends: bool = False
     max_friends: int = Field(default=10, ge=0, le=500)
+    undirected: bool = False
     rng: int = Field(default=42, ge=0)
 
 
@@ -108,6 +109,7 @@ def _snapshot(m: FirmModel) -> dict:
     firms = get_firms(m)
     return {
         "step": _current_step(m),
+        "undirected": m.undirected,
         "num_firms": len(firms),
         "timeseries": _model_timeseries(m),
         "firms": _firms_summary(m),
@@ -244,6 +246,7 @@ async def api_init(params: InitParams):
         num_friends=num_friends,
         make_friends=bool(params.make_friends),
         max_friends=max_friends,
+        undirected=params.undirected,
         rng=seed,
     )
     m = FirmModel(scenario=scenario)
@@ -301,6 +304,7 @@ async def api_reset():
         num_friends=prev.num_friends,
         make_friends=prev.make_friends,
         max_friends=prev.max_friends,
+        undirected=prev.undirected,
         rng=seed,
     )
     m = FirmModel(scenario=scenario)
