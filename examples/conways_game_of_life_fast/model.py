@@ -1,22 +1,31 @@
 import numpy as np
 from mesa import Model
 from mesa.datacollection import DataCollector
+from mesa.discrete_space import OrthogonalMooreGrid
 from scipy.signal import convolve2d
 
 
 # fmt: off
 class GameOfLifeModel(Model):
-    def __init__(self, width=10, height=10, alive_fraction=0.2):
-        super().__init__()
-        self.cell_layer_data = np.random.choice(
+    def __init__(self, width=50, height=50, alive_fraction=0.2, rng=None):
+        super().__init__(rng=rng)
+        self.grid = OrthogonalMooreGrid(
+            (width, height), torus=True, random=self.random
+        )
+        self.grid.create_property_layer("cell_layer", default_value=False, dtype=bool)
+        layer = self.grid.cell_layer
+        # Support both Mesa 3.4 PropertyLayer (layer.data) and newer ndarray layers
+        self.cell_layer_data = layer if isinstance(layer, np.ndarray) else layer.data
+        self.cell_layer_data[:] = self.rng.choice(
             [True, False],
             size=(width, height),
             p=[alive_fraction, 1 - alive_fraction],
         )
+
         # Metrics and datacollector
         self.total_cells = width * height
-        self.alive_count = 0
-        self.alive_fraction = 0
+        self.alive_count = int(np.sum(self.cell_layer_data))
+        self.alive_fraction = self.alive_count / self.total_cells
         self.datacollector = DataCollector(
             model_reporters={"Cells alive": "alive_count",
                              "Fraction alive": "alive_fraction"}
@@ -39,13 +48,13 @@ class GameOfLifeModel(Model):
         # 1. A live cell with 2 or 3 live neighbors survives, otherwise it dies.
         # 2. A dead cell with exactly 3 live neighbors becomes alive.
         # These rules are implemented using logical operations on the grid.
-        self.cell_layer_data = np.logical_or(
+        self.cell_layer_data[:] = np.logical_or(
             np.logical_and(self.cell_layer_data, np.logical_or(neighbor_count == 2, neighbor_count == 3)),
             # Rule for live cells
             np.logical_and(~self.cell_layer_data, neighbor_count == 3)  # Rule for dead cells
         )
 
         # Metrics
-        self.alive_count = np.sum(self.cell_layer_data)
+        self.alive_count = int(np.sum(self.cell_layer_data))
         self.alive_fraction = self.alive_count / self.total_cells
         self.datacollector.collect(self)
