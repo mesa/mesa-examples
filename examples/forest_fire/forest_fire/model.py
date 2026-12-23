@@ -37,7 +37,6 @@ class ForestFire(mesa.Model):
                 if cell.coordinate[0] == 0:
                     new_tree.ignite()
 
-        self.running = True
         self.datacollector.collect(self)
 
         # Disable the default Priority.HIGH step schedule and collect after
@@ -55,7 +54,7 @@ class ForestFire(mesa.Model):
 
         # Halt if no more fire
         if self.count_type(self, "On Fire") == 0:
-            self.running = False
+            self.stop()
 
     @staticmethod
     def count_type(model, tree_condition):

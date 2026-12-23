@@ -17,14 +17,14 @@ def test_fire_advances_one_column_per_step():
 
     for tick in range(1, 5):
         model.step()
-        assert model.running
+        assert not model.stopped
         assert ForestFire.count_type(model, "Burned Out") == tick
         assert ForestFire.count_type(model, "On Fire") == 1
         assert ForestFire.count_type(model, "Fine") == 4 - tick
 
     # Final tree burns out on tick 5 and halts the model.
     model.step()
-    assert not model.running
+    assert model.stopped
     assert ForestFire.count_type(model, "Burned Out") == 5
     assert ForestFire.count_type(model, "On Fire") == 0
     assert ForestFire.count_type(model, "Fine") == 0
@@ -58,7 +58,17 @@ def test_unreachable_trees_stay_fine_without_scheduling_events():
     model.step()
     assert left.condition == "Burned Out"
     assert right.condition == "Fine"
-    assert not model.running
+    assert model.stopped
+
+
+def test_run_for_stops_when_fire_is_out():
+    """run_for() stops immediately once no trees remain on fire."""
+    model = ForestFire(width=5, height=1, density=1.0, rng=42)
+    model.run_for(50)
+
+    assert model.stopped
+    assert model.time == 5
+    assert len(model.datacollector.get_model_vars_dataframe()) == 6
 
 
 def test_run_for_and_step_produce_identical_history():
