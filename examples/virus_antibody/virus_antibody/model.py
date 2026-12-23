@@ -48,8 +48,8 @@ class VirusAntibodyModel(Model):
             virus_mutation_rate: Probability of mutation for viruses
 
         Indirect Args (not chosen in the graphic interface for clarity reasons):
-            antibody_memory_capacity: Number of virus DNA an antibody can remember
-            antibody_ko_timeout : Number of step after which an antibody can move after a KO
+            AntibodyAgent.memory_capacity: Number of DNA sequences in short-term memory.
+            AntibodyAgent.ko_timeout: Number of activations without movement after a knockout.
 
         """
 
