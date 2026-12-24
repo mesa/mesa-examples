@@ -1,5 +1,6 @@
 import importlib
 import os
+from unittest.mock import Mock
 
 import pytest
 from mesa import Model
@@ -61,3 +62,21 @@ def test_hotelling_store_reporters():
     model.datacollector.collect(model)
     data = model.datacollector.get_model_vars_dataframe()
     assert data.filter(regex="^Store_").iloc[0].to_dict() == expected
+
+
+def test_server_utilization_includes_unfinished_service():
+    """Count only the busy time elapsed by each observation, even across runs."""
+    mmc_queue = importlib.import_module("examples.mmc_queue.model")
+    model = mmc_queue.MMcQueue(n_servers=2, rng=42)
+    # Alternate service durations and interarrival times. The servers are busy
+    # over [0, 4] and [1, 3], with no further arrivals until time 11.
+    model.rng = Mock()
+    model.rng.exponential.side_effect = [4.0, 1.0, 2.0, 10.0]
+
+    assert model.server_utilization == 0.0
+    model.run_until(2)
+    assert model.server_utilization == 3 / 4
+    model.run_until(3)
+    assert model.server_utilization == 5 / 6
+    model.run_until(5)
+    assert model.server_utilization == 6 / 10
