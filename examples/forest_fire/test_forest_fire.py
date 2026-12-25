@@ -16,14 +16,14 @@ def test_fire_advances_one_column_per_step():
     assert ForestFire.count_type(model, "Fine") == 4
 
     for tick in range(1, 5):
-        model.step()
+        model.run_for(1)
         assert not model.stopped
         assert ForestFire.count_type(model, "Burned Out") == tick
         assert ForestFire.count_type(model, "On Fire") == 1
         assert ForestFire.count_type(model, "Fine") == 4 - tick
 
     # Final tree burns out on tick 5 and halts the model.
-    model.step()
+    model.run_for(1)
     assert model.stopped
     assert ForestFire.count_type(model, "Burned Out") == 5
     assert ForestFire.count_type(model, "On Fire") == 0
@@ -40,7 +40,7 @@ def test_shared_neighbor_only_schedules_one_burn():
     with patch.object(
         model, "schedule_event", wraps=model.schedule_event
     ) as schedule_event:
-        model.step()
+        model.run_for(1)
 
     # Only the two column-1 trees should be newly scheduled (once each).
     assert schedule_event.call_count == 2
@@ -48,14 +48,14 @@ def test_shared_neighbor_only_schedules_one_burn():
     assert ForestFire.count_type(model, "On Fire") == 2
 
 
-def test_unreachable_trees_stay_fine_without_scheduling_events():
+def test_unreachable_trees_stay_fine():
     """A firebreak stops spread and leaves unreachable trees unburned."""
     model = ForestFire(width=3, height=1, density=0.0, rng=42)
     left = TreeCell(model, model.grid[(0, 0)])
     right = TreeCell(model, model.grid[(2, 0)])
     left.ignite()
 
-    model.step()
+    model.run_for(1)
     assert left.condition == "Burned Out"
     assert right.condition == "Fine"
     assert model.stopped
@@ -69,17 +69,3 @@ def test_run_for_stops_when_fire_is_out():
     assert model.stopped
     assert model.time == 5
     assert len(model.datacollector.get_model_vars_dataframe()) == 6
-
-
-def test_run_for_and_step_produce_identical_history():
-    """Advancing with run_for() matches stepping one tick at a time."""
-    stepped = ForestFire(width=20, height=20, density=0.65, rng=42)
-    for _ in range(10):
-        stepped.step()
-
-    ran = ForestFire(width=20, height=20, density=0.65, rng=42)
-    ran.run_for(10)
-
-    assert stepped.datacollector.get_model_vars_dataframe().equals(
-        ran.datacollector.get_model_vars_dataframe()
-    )

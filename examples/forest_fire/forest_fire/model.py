@@ -39,14 +39,8 @@ class ForestFire(mesa.Model):
 
         self.datacollector.collect(self)
 
-        # Disable the default Priority.HIGH step schedule and collect after
-        # scheduled burn events at each integer tick.
-        self._default_schedule.cancel()
-        self.schedule_recurring(
-            self._collect_step,
-            Schedule(interval=1, start=1),
-            priority=Priority.LOW,
-        )
+        # Collect data after the burn events of each tick
+        self.schedule_recurring(self._collect_step, Schedule(), priority=Priority.LOW)
 
     def _collect_step(self):
         """Collect data after burn events at this tick and halt if no fire remains."""

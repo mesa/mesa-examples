@@ -6,7 +6,7 @@ The [forest fire model](http://en.wikipedia.org/wiki/Forest-fire_model) is a sim
 
 ## How to Run
 
-To run the model interactively, run the following command (requires Mesa 3.0+):
+To run the model interactively, run the following command (requires Mesa 4.0.0a2+):
 
  ```bash
  solara run app.py
