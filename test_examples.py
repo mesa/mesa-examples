@@ -142,3 +142,32 @@ def test_hotelling_reproducibility(mode, consumer_preferences):
     df1 = m1.datacollector.get_model_vars_dataframe()
     df2 = m2.datacollector.get_model_vars_dataframe()
     assert df1.equals(df2)
+
+
+def test_charts_two_agents_trade():
+    """Two people sharing a cell in the Charts model can trade with each other."""
+    charts = importlib.import_module("examples.charts.charts.model")
+    model = charts.Charts(height=5, width=5, init_people=2)
+    model.random.seed(42)
+
+    person_a, person_b = list(model.agents)
+    shared_cell = model.grid[(2, 2)]
+    person_a.cell = shared_cell
+    person_b.cell = shared_cell
+    person_a.wallet = 10
+    person_b.wallet = 10
+
+    for _ in range(20):
+        person_a.do_business()
+
+    assert person_a.wallet < 10
+    assert person_b.wallet > 10
+    assert person_a.wallet + person_b.wallet == 20
+
+    # A person alone on a cell has no one to trade with.
+    person_b.cell = model.grid[(0, 0)]
+    person_a.wallet = 10
+    for _ in range(20):
+        person_a.do_business()
+
+    assert person_a.wallet == 10
