@@ -1,5 +1,4 @@
 import mesa
-import numpy as np
 
 from .agents import BarCustomer
 
@@ -11,8 +10,9 @@ class ElFarolBar(mesa.Model):
         num_strategies=10,
         memory_size=10,
         num_agents=100,
+        rng=None,
     ):
-        super().__init__()
+        super().__init__(rng=rng)
         self.running = True
         self.num_agents = num_agents
 
@@ -21,7 +21,7 @@ class ElFarolBar(mesa.Model):
         # The history is twice the memory, because we need at least a memory
         # worth of history for each point in memory to test how well the
         # strategies would have worked.
-        self.history = np.random.randint(0, 100, size=memory_size * 2).tolist()
+        self.history = self.rng.integers(0, 100, size=memory_size * 2).tolist()
         self.attendance = self.history[-1]
         for _ in range(self.num_agents):
             BarCustomer(self, memory_size, crowd_threshold, num_strategies)
