@@ -41,7 +41,9 @@ class ForestFire(mesa.Model):
 
     def step(self):
         """Advance the model by one step."""
-        self.agents.shuffle_do("step")
+        # Only trees burning at the start of the step spread fire, so it moves one
+        # cell per step instead of depending on activation order.
+        self.agents.select(lambda a: a.condition == "On Fire").shuffle_do("step")
         # collect data
         self.datacollector.collect(self)
 

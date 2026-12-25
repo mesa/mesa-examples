@@ -77,6 +77,16 @@ def test_caching_and_replay_stops_when_everyone_is_happy():
     assert (happy.iloc[:-1] < len(model.agents)).all()
 
 
+def test_forest_fire_spreads_one_cell_per_step():
+    """Fire lit during a step should not spread again in that same step."""
+    forest_fire = importlib.import_module("examples.forest_fire.forest_fire.model")
+    model = forest_fire.ForestFire(rng=42)
+    model.step()
+    lit = [tree for tree in model.agents if tree.condition != "Fine"]
+    assert lit
+    assert all(tree.cell.coordinate[0] <= 1 for tree in lit)
+
+
 def test_server_utilization_includes_unfinished_service():
     """Count only the busy time elapsed by each observation, even across runs."""
     mmc_queue = importlib.import_module("examples.mmc_queue.model")
