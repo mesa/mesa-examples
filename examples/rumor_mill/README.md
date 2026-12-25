@@ -57,7 +57,7 @@ This opens a web interface where you can:
 - **know_rumor_ratio** (0.0-1.0): Initial percentage of agents who know the rumor
 - **rumor_spread_chance** (0.0-1.0): Probability of successful rumor transmission
 - **recovery_rate** (0.0-1.0): Probability an informed agent forgets the rumor each step (default `0.0`, matching the original model's behavior)
-- **eight_neighborhood** (True/False): Use 8 neighbors (Moore) vs 4 neighbors (Von Neumann)
+- **eight_neightborhood** (True/False): Use 8 neighbors (Moore) vs 4 neighbors (Von Neumann)
 - **width/height**: Grid dimensions
 
 ## Code Structure
@@ -74,7 +74,7 @@ This opens a web interface where you can:
 **model.py** - Defines the RumorMillModel
 - Creates grid and agents
 - Runs the simulation steps
-- Collects three metrics:
+- Collects four metrics:
   - `Percentage_Knowing_Rumor`: Percentage of all agents who know the rumor
   - `Times_Heard_Rumor_Per_Step`: Total times rumor was heard this step (whether learned or not)
   - `New_People_Knowing_Rumor`: Percentage of new learners this step (people who never heard it before)
@@ -85,7 +85,7 @@ This opens a web interface where you can:
 - Interactive parameter controls
 - Real-time charts tracking rumor spread and new learners
 
-**tests.py** - Automated tests
+**test_rumor_mill.py** - Automated tests
 - Confirms `recovery_rate=0.0` reproduces the original, monotonic behavior
 - Confirms `recovery_rate=1.0` fully resets the informed population after one step
 - Confirms the parameter is correctly passed to every agent and tracked in the data collector
