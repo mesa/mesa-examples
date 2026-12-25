@@ -79,3 +79,25 @@ def test_geo_schelling_stops_only_when_all_agents_are_happy():
 
     assert not model.running
     assert not any(is_unhappy(model, a) for a in occupied)
+
+
+def test_rainfall_raindrops_flow_out_at_every_edge():
+    """A raindrop on any of the four edges leaves the model as outflow."""
+    from gis.rainfall.rainfall.model import RaindropAgent, Rainfall  # noqa: PLC0415
+
+    model = Rainfall(rain_rate=0)
+    width = model.space.raster_layer.width
+    height = model.space.raster_layer.height
+    edges = [
+        (0, height // 2),
+        (width - 1, height // 2),
+        (width // 2, 0),
+        (width // 2, height - 1),
+    ]
+
+    for pos in edges:
+        raindrop = RaindropAgent(model, pos)
+        model.space.add_raindrop(raindrop)
+        assert raindrop.is_at_boundary, pos
+
+    assert model.outflow == len(edges)
