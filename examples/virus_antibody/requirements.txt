@@ -1,4 +1,5 @@
-mesa>=3.2
+# ContinuousSpaceAgent gained position support after Mesa 4.0.0a1.
+mesa @ git+https://github.com/mesa/mesa@main
 numpy>=2
 matplotlib>=3.7
 solara>=1.50

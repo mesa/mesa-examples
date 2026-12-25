@@ -1,5 +1,6 @@
 import importlib
 import os
+from unittest.mock import Mock
 
 import pytest
 from mesa import Model
@@ -14,7 +15,15 @@ def get_models(directory):
                     os.sep, "."
                 )
 
-                module = importlib.import_module(module_name)
+                try:
+                    module = importlib.import_module(module_name)
+                except Exception as exc:
+                    # Report an unimportable example as one failing test. Raising
+                    # here would abort collection for the whole file, so a single
+                    # broken import would hide every other example's result.
+                    models.append(pytest.param(exc, id=module_name))
+                    continue
+
                 for item in dir(module):
                     obj = getattr(module, item)
                     if (
@@ -29,6 +38,45 @@ def get_models(directory):
 
 @pytest.mark.parametrize("model_class", get_models("examples"))
 def test_model_steps(model_class):
+    if isinstance(model_class, Exception):
+        pytest.fail(f"example could not be imported: {model_class!r}")
+
     model = model_class()  # Assume no arguments are needed
     model.run_for(10)
     assert model.time == 10.0
+
+
+def test_hotelling_store_reporters():
+    """Each store should have a column for each metric under its own ID."""
+    hotelling = importlib.import_module("examples.hotelling_law.hotelling_law.model")
+    model = hotelling.HotellingModel(n_stores=3, rng=42)
+    expected = {}
+    for i, store in enumerate(model.agents_by_type[hotelling.StoreAgent], start=1):
+        store.price = 10 + i
+        store.market_share = i
+        prefix = f"Store_{store.unique_id}"
+        expected[f"{prefix}_Price"] = store.price
+        expected[f"{prefix}_Market Share"] = store.market_share
+        expected[f"{prefix}_Revenue"] = store.price * store.market_share
+
+    model.datacollector.collect(model)
+    data = model.datacollector.get_model_vars_dataframe()
+    assert data.filter(regex="^Store_").iloc[0].to_dict() == expected
+
+
+def test_server_utilization_includes_unfinished_service():
+    """Count only the busy time elapsed by each observation, even across runs."""
+    mmc_queue = importlib.import_module("examples.mmc_queue.model")
+    model = mmc_queue.MMcQueue(n_servers=2, rng=42)
+    # Alternate service durations and interarrival times. The servers are busy
+    # over [0, 4] and [1, 3], with no further arrivals until time 11.
+    model.rng = Mock()
+    model.rng.exponential.side_effect = [4.0, 1.0, 2.0, 10.0]
+
+    assert model.server_utilization == 0.0
+    model.run_until(2)
+    assert model.server_utilization == 3 / 4
+    model.run_until(3)
+    assert model.server_utilization == 5 / 6
+    model.run_until(5)
+    assert model.server_utilization == 6 / 10
