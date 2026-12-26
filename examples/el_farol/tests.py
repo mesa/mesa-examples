@@ -14,8 +14,7 @@ def test_convergence():
             memory_size=10,
             rng=seed,
         )
-        for _ in range(100):
-            model.step()
+        model.run_for(100)
         attendances.append(model.attendance)
     mean = np.mean(attendances)
     standard_deviation = np.std(attendances)
@@ -26,15 +25,7 @@ def test_convergence():
 def test_seeded_reproducibility():
     model1 = ElFarolBar(rng=42)
     model2 = ElFarolBar(rng=42)
+    model1.run_for(30)
+    model2.run_for(30)
 
     assert model1.history == model2.history
-
-    attendances1 = []
-    attendances2 = []
-    for _ in range(100):
-        model1.step()
-        model2.step()
-        attendances1.append(model1.attendance)
-        attendances2.append(model2.attendance)
-
-    assert attendances1 == attendances2

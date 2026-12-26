@@ -6,8 +6,8 @@ class BarCustomer(mesa.Agent):
     def __init__(self, model, memory_size, crowd_threshold, num_strategies):
         super().__init__(model)
         # Random values from -1.0 to 1.0
-        self.strategies = (
-            self.model.rng.random((num_strategies, memory_size + 1)) * 2 - 1
+        self.strategies = self.model.rng.uniform(
+            -1, 1, size=(num_strategies, memory_size + 1)
         )
         self.best_strategy = self.strategies[0]
         self.attend = False

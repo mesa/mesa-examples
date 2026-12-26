@@ -13,7 +13,6 @@ class ElFarolBar(mesa.Model):
         rng=None,
     ):
         super().__init__(rng=rng)
-        self.running = True
         self.num_agents = num_agents
 
         # Initialize the previous attendance randomly so the agents have a history
