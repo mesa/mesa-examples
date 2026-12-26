@@ -81,12 +81,13 @@ class AgentsAndNetworks(mesa.Model):
         show_walkway=False,
         show_lakes_and_rivers=False,
         show_driveway=False,
+        rng=None,
     ) -> None:
-        super().__init__()
+        super().__init__(rng=rng)
         self.show_walkway = show_walkway
         self.show_lakes_and_rivers = show_lakes_and_rivers
         self.data_crs = data_crs
-        self.space = Campus(crs=model_crs)
+        self.space = Campus(crs=model_crs, model=self)
         self.num_commuters = num_commuters
 
         Commuter.MIN_FRIENDS = commuter_min_friends

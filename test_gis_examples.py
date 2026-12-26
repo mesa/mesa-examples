@@ -1,6 +1,5 @@
 import importlib
 import os
-import random
 
 import pytest
 from mesa import Model
@@ -52,6 +51,35 @@ def test_model_steps(model_class):
     model.run_for(10)
 
 
+@pytest.mark.parametrize(
+    ("module", "name", "steps"),
+    [
+        # long enough for the commuters to make friends at work
+        ("agents_and_networks.src.model.model", "AgentsAndNetworks", 100),
+        ("geo_schelling.model", "GeoSchelling", 3),
+        ("geo_schelling_points.geo_schelling_points.model", "GeoSchellingPoints", 3),
+        ("geo_sir.geo_sir.model", "GeoSir", 3),
+        ("population.population.model", "Population", 3),
+        ("rainfall.rainfall.model", "Rainfall", 3),
+    ],
+)
+def test_seed_reproduces_the_run(module, name, steps):
+    """The same seed gives the same agents in the same places, another seed doesn't."""
+    if name == "AgentsAndNetworks":
+        pytest.importorskip("momepy")
+    model_class = getattr(importlib.import_module(f"gis.{module}"), name)
+
+    def run(seed):
+        model = model_class(rng=seed)
+        model.run_for(steps)
+        attributes = ("unique_id", "pos", "geometry", "atype", "work_friends_id")
+        return [[getattr(a, name, None) for name in attributes] for a in model.agents]
+
+    first = run(42)
+    assert run(42) == first
+    assert run(43) != first
+
+
 def _is_unhappy(model, agent):
     types = [n.atype for n in model.space.get_neighbors(agent)]
     similar = types.count(agent.atype)
@@ -62,13 +90,12 @@ def _is_unhappy(model, agent):
 @pytest.mark.parametrize(
     ("density", "minority_pc"), [(1.0, 0.2), (0.9999, 0.2), (1.0, 0.0)]
 )
-def test_geo_schelling_stops_when_full(monkeypatch, density, minority_pc):
+def test_geo_schelling_stops_when_full(density, minority_pc):
     """A full map cannot change, even when some occupants are unhappy."""
     from gis.geo_schelling.model import GeoSchelling  # noqa: PLC0415
 
-    # These draws fill every region even at the slightly lower density.
-    monkeypatch.setattr(random, "random", random.Random(0).random)
-    model = GeoSchelling(density=density, minority_pc=minority_pc)
+    # This seed fills every region even at the slightly lower density.
+    model = GeoSchelling(density=density, minority_pc=minority_pc, rng=0)
     initial_types = [a.atype for a in model.agents]
     assert None not in initial_types
     unhappy = sum(_is_unhappy(model, a) for a in model.agents)
@@ -86,10 +113,7 @@ def test_geo_schelling_with_vacancies_stops_only_when_all_agents_are_happy():
     """Regions stay in the model when their occupant moves, so everyone keeps acting."""
     from gis.geo_schelling.model import GeoSchelling  # noqa: PLC0415
 
-    random.seed(0)
-    model = GeoSchelling()
-    # shuffle_do() draws from the model's own generator, so seed it too
-    model.random.seed(0)
+    model = GeoSchelling(rng=0)
     n_regions = len(model.agents)
     n_occupied = sum(a.atype is not None for a in model.agents)
 
