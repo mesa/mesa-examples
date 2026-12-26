@@ -19,7 +19,7 @@ class TermiteModel(Model):
             wood_chip_density: Density of wood chips in the grid.
             rng : Random number generator for reproducibility.
         """
-        super().__init__(rng=42)
+        super().__init__(rng=rng)
         self.num_termites = num_termites
         self.wood_chip_density = wood_chip_density
 
