@@ -64,6 +64,19 @@ def test_hotelling_store_reporters():
     assert data.filter(regex="^Store_").iloc[0].to_dict() == expected
 
 
+def test_caching_and_replay_stops_when_everyone_is_happy():
+    """The run should end in the first step in which all agents are happy."""
+    schelling = importlib.import_module("examples.caching_and_replay.model")
+    model = schelling.Schelling(homophily=2, rng=42)
+    model.run_for(200)
+
+    happy = model.datacollector.get_model_vars_dataframe()["happy"]
+    assert model.stopped
+    assert model.time < 200
+    assert happy.iloc[-1] == len(model.agents)
+    assert (happy.iloc[:-1] < len(model.agents)).all()
+
+
 def test_server_utilization_includes_unfinished_service():
     """Count only the busy time elapsed by each observation, even across runs."""
     mmc_queue = importlib.import_module("examples.mmc_queue.model")
