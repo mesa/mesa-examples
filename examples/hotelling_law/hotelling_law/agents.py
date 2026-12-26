@@ -62,7 +62,7 @@ class StoreAgent(CellAgent):
 
         for neighbor in self.cell.neighborhood:
             potential_market_share = self.estimate_market_share(new_position=neighbor)
-            if potential_market_share >= best_market_share:
+            if potential_market_share > best_market_share:
                 best_market_share = potential_market_share
                 best_position = neighbor
 
