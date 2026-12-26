@@ -26,18 +26,18 @@ def encounter():
 
 def test_recovery_preserves_the_number_of_skipped_activations(encounter):
     model, antibody, virus = encounter
-    model.step()
+    model.run_for(1)
     assert antibody.health == 1
 
     # Keep the virus out of sight so the antibody can move freely on recovery.
     virus.position = (60, 60)
     position = antibody.position.copy()
     for _ in range(antibody.ko_timeout):
-        model.step()
+        model.run_for(1)
         np.testing.assert_array_equal(antibody.position, position)
 
     assert antibody.target is None
-    model.step()
+    model.run_for(1)
     assert not np.array_equal(antibody.position, position)
 
 

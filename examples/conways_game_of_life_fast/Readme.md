@@ -39,8 +39,7 @@ To run the model programmatically in Python or a notebook:
 from model import GameOfLifeModel
 
 model = GameOfLifeModel(width=50, height=50, alive_fraction=0.2, rng=42)
-for _ in range(10):
-    model.step()
+model.run_for(10)
 ```
 
 To run the interactive Solara visualization, run from inside `examples/conways_game_of_life_fast`:

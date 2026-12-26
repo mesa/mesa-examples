@@ -262,7 +262,7 @@ async def api_step(params: StepParams):
         return {"error": "Model not initialized"}
     steps = max(1, min(MAX_STEPS_PER_REQUEST, int(params.steps)))
     for _ in range(steps):
-        m.step()
+        m.run_for(1)
 
     if params.since_step is None:
         return _snapshot(m)

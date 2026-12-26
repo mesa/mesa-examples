@@ -22,7 +22,7 @@ def main():
 
     for e in range(number_of_episodes):
         # model = AcoTspModel(**model_params)
-        model.step()
+        model.run_for(1)
         results["best_distance"].append(model.best_distance)
         results["best_path"].append(model.best_path)
         print(
