@@ -70,7 +70,7 @@ def test_geo_schelling_stops_only_when_all_agents_are_happy():
     n_occupied = sum(a.atype is not None for a in model.agents)
 
     for _ in range(200):
-        model.step()
+        model.run_for(1)
         assert len(model.agents) == n_regions
         occupied = [a for a in model.agents if a.atype is not None]
         assert len(occupied) == n_occupied

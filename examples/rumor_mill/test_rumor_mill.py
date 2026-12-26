@@ -14,7 +14,7 @@ def test_zero_recovery_is_monotonic():
     )
     percentages = [model.compute_percentage_knowing_rumor()]
     for _ in range(15):
-        model.step()
+        model.run_for(1)
         percentages.append(model.compute_percentage_knowing_rumor())
 
     assert all(
@@ -36,7 +36,7 @@ def test_full_recovery_resets_population():
     )
     assert model.compute_percentage_knowing_rumor() > 0
 
-    model.step()
+    model.run_for(1)
 
     assert model.compute_percentage_knowing_rumor() == 0
 
@@ -58,7 +58,7 @@ def test_recovered_agents_are_tracked():
         rng=4,
     )
     initial_pct = recovering_model.compute_percentage_knowing_rumor()
-    recovering_model.step()
+    recovering_model.run_for(1)
     assert recovering_model.compute_recovered_ratio() == initial_pct
 
     static_model = RumorMillModel(
@@ -69,7 +69,7 @@ def test_recovered_agents_are_tracked():
         rng=4,
     )
     for _ in range(10):
-        static_model.step()
+        static_model.run_for(1)
         assert static_model.compute_recovered_ratio() == 0
 
 
@@ -97,7 +97,7 @@ def test_recovered_agents_are_not_double_counted_as_new():
 
     cumulative_new_learners = 0
     for _ in range(200):
-        model.step()
+        model.run_for(1)
         cumulative_new_learners += (
             model.compute_new_people_ratio_knowing_rumor()
             / 100
@@ -114,7 +114,7 @@ def test_no_crash_with_empty_neighborhood():
         width=1, height=1, know_rumor_ratio=1.0, rumor_spread_chance=1.0, rng=1
     )
     for _ in range(5):
-        model.step()
+        model.run_for(1)
 
 
 def test_positional_arguments_stay_backward_compatible():

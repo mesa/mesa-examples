@@ -229,8 +229,7 @@ class HotellingModel(Model):
     # Utility method to run the model for a specified number of steps.
     def run_model(self, step_count=200):
         """Run the model for a certain number of steps."""
-        for _ in range(step_count):
-            self.step()
+        self.run_for(step_count)
 
     # Method to export collected data to CSV files for further analysis.
     def export_data(self):

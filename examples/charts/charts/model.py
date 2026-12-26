@@ -137,5 +137,4 @@ class Charts(mesa.Model):
         self.datacollector.collect(self)
 
     def run_model(self):
-        for _ in range(self.run_time):
-            self.step()
+        self.run_for(self.run_time)
