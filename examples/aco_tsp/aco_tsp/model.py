@@ -147,7 +147,7 @@ class AntTSP(CellAgent):
 
         self.tsp_solution = [entry.coordinate for entry in self._cities_visited]
         self.tsp_distance = self._traveled_distance
-        self._cities_visited = []
+        self._cities_visited = [self.cell]
         self._traveled_distance = 0
 
 

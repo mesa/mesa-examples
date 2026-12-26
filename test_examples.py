@@ -36,6 +36,19 @@ def get_models(directory):
     return models
 
 
+def test_aco_tsp_tours_visit_every_city_once():
+    """Every tour should be complete, also after the first step."""
+    aco_tsp = importlib.import_module("examples.aco_tsp.aco_tsp.model")
+    model = aco_tsp.AcoTspModel(num_agents=5)
+    for _ in range(3):
+        model.run_for(1)
+        for ant in model.agents:
+            tour = ant.tsp_solution
+            assert sorted(tour) == sorted(model.grid.G.nodes)
+            length = sum(model.grid.G[a][b]["distance"] for a, b in zip(tour, tour[1:]))
+            assert ant.tsp_distance == pytest.approx(length)
+
+
 @pytest.mark.parametrize("model_class", get_models("examples"))
 def test_model_steps(model_class):
     if isinstance(model_class, Exception):
