@@ -55,7 +55,7 @@ def agent_portrayal(agent):
 
 
 # Setup model parameters for the visualization interface
-model = VirusAntibodyModel()
+model = VirusAntibodyModel(rng=42, virus_mutation_rate=0.05)
 
 model_params = {
     "rng": {

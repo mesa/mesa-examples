@@ -46,7 +46,7 @@ model_params = {
 }
 
 # Initial Model Instance
-model = DeffuantWeisbuchModel(100, 0.2, 0.5)
+model = DeffuantWeisbuchModel(20, 0.2, 0.5, rng=42)
 renderer = None
 
 

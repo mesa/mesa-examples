@@ -33,7 +33,7 @@ model_params = {
     },
 }
 
-model = AcoTspModel()
+model = AcoTspModel(num_agents=tsp_graph.num_cities, tsp_graph=tsp_graph)
 
 
 def make_graph(model):
