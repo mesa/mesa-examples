@@ -1,5 +1,7 @@
 import importlib
+import importlib.util
 import os
+import sys
 from unittest.mock import Mock
 
 import pytest
@@ -142,3 +144,98 @@ def test_hotelling_reproducibility(mode, consumer_preferences):
     df1 = m1.datacollector.get_model_vars_dataframe()
     df2 = m2.datacollector.get_model_vars_dataframe()
     assert df1.equals(df2)
+
+
+def _import_example_app(example):
+    """Import an example's app module from its folder, as ``solara run`` does."""
+    example_dir = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "examples", example)
+    )
+    old_cwd = os.getcwd()
+    old_path = list(sys.path)
+    before = set(sys.modules)
+    module_name = f"example_app_{example}"
+    sys.path.insert(0, example_dir)
+    os.chdir(example_dir)
+    try:
+        spec = importlib.util.spec_from_file_location(
+            module_name, os.path.join(example_dir, "app.py")
+        )
+        app = importlib.util.module_from_spec(spec)
+        sys.modules[module_name] = app
+        spec.loader.exec_module(app)
+    finally:
+        os.chdir(old_cwd)
+        sys.path[:] = old_path
+        for name in set(sys.modules) - before:
+            module_file = getattr(sys.modules[name], "__file__", None) or ""
+            if name == module_name or module_file.startswith(example_dir):
+                sys.modules.pop(name, None)
+    return app
+
+
+@pytest.mark.parametrize(
+    ("example", "model_attribute"),
+    [
+        ("color_patches", "model"),
+        ("emperor_dilemma", "model"),
+        ("deffuant_weisbuch", "model"),
+        ("aco_tsp", "model"),
+        ("axelrod_culture", "model"),
+        ("conways_game_of_life_fast", "model1"),
+        ("virus_antibody", "model"),
+    ],
+)
+def test_app_starts_with_the_model_its_controls_show(example, model_attribute):
+    """Reset with untouched controls should rebuild the model the app starts with."""
+    from mesa.visualization.solara_viz import (  # noqa: PLC0415
+        _build_model_init_kwargs,
+        split_model_params,
+    )
+
+    app = _import_example_app(example)
+    model = getattr(app, model_attribute)
+
+    user_params, fixed_params = split_model_params(app.model_params)
+    controls = {**fixed_params, **{k: v.get("value") for k, v in user_params.items()}}
+    reset = type(model)(
+        **_build_model_init_kwargs(
+            model,
+            controls,
+            add_scenario_when_empty=True,
+            require_model_accepts_scenario=True,
+        )
+    )
+
+    if "rng" in controls:
+        assert (
+            model.scenario.seed_sequence.entropy == reset.scenario.seed_sequence.entropy
+        )
+
+    assert len(model.agents) == len(reset.agents)
+    grid = getattr(model, "grid", None)
+    if grid is not None and hasattr(grid, "width") and hasattr(grid, "height"):
+        assert (grid.width, grid.height) == (reset.grid.width, reset.grid.height)
+
+    for attribute in (
+        "alive_count",
+        "antibody_duplication_rate",
+        "epsilon",
+        "f",
+        "fraction_true_believers",
+        "height",
+        "homophily",
+        "initial_antibody",
+        "initial_viruses",
+        "k",
+        "mu",
+        "n",
+        "num_agents",
+        "num_cities",
+        "q",
+        "total_cells",
+        "virus_duplication_rate",
+        "virus_mutation_rate",
+    ):
+        if hasattr(model, attribute):
+            assert getattr(model, attribute) == getattr(reset, attribute)

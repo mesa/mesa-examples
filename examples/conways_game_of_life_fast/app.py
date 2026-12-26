@@ -60,7 +60,7 @@ model_params = {
 }
 
 # Create initial model instance
-model1 = GameOfLifeModel()
+model1 = GameOfLifeModel(rng=42)
 
 renderer = SpaceRenderer(model1, backend="matplotlib").setup_property_layer(
     propertylayer_portrayal

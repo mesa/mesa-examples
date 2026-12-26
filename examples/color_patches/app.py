@@ -55,7 +55,7 @@ def color_patch_draw(cell):
     }
 
 
-model = ColorPatches()
+model = ColorPatches(width=grid_rows, height=grid_cols)
 # The old space drawer took draw_grid=False; hide the grid lines the renderer draws instead.
 renderer = (
     SpaceRenderer(model, backend="matplotlib")
