@@ -19,18 +19,6 @@ class HexSnowflake(mesa.Model):
         for entry in self.grid.all_cells:
             Cell(entry, self)
 
-        # activate the center(ish) cell.
+        # Activate the center(ish) cell.
         centerish_cell = self.grid[(width // 2, height // 2)]
-        centerish_cell.agents[0].state = 1
-        for a in centerish_cell.neighborhood.agents:
-            a.is_considered = True
-
-        self.running = True
-
-    def step(self):
-        """Perform the model step in two stages:
-        - First, all cells assume their next state (whether they will be dead or alive)
-        - Then, all cells change state to their next state
-        """
-        self.agents.do("determine_state")
-        self.agents.do("assume_state")
+        centerish_cell.agents[0].activate()
