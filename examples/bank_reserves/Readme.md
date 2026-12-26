@@ -2,33 +2,37 @@
 
 ## Summary
 
-A highly abstracted, simplified model of an economy, with only one type of agent and a single bank representing all banks in an economy. People (represented by circles) move randomly within the grid. If two or more people are on the same grid location, there is a 50% chance that they will trade with each other. If they trade, there is an equal chance of giving the other agent $5 or $2. A positive trade balance will be deposited in the bank as savings. If trading results in a negative balance, the agent will try to withdraw from its savings to cover the balance. If it does not have enough savings to cover the negative balance, it will take out a loan from the bank to cover the difference. The bank is required to keep a certain percentage of deposits as reserves. If run.py is used to run the model, then the percent of deposits the bank is required to retain is a user settable parameter. The amount the bank is able to loan at any given time is a function of the amount of deposits, its reserves, and its current total outstanding loan amount.
+This model represents a simplified economy with one bank. People move randomly around a grid. When people share a cell, each person who can pay or borrow has a 50% chance of trading with another person in that cell. A trade transfers either $5 or $2, with equal probability.
+
+People deposit positive balances as savings. To cover a shortfall, they withdraw savings first, then borrow from the bank if it has money to lend.
+
+The **Reserves** slider sets the percentage of deposits the bank must keep in reserve. The amount the bank can lend depends on its deposits, reserves and outstanding loans.
 
 The model demonstrates the following Mesa features:
- - `OrthogonalMooreGrid` for creating shareable space for agents
- - `DataCollector` for collecting data on individual model runs
- - `Slider` for adjusting initial model parameters
- - `SolaraViz` with `SpaceRenderer` for visualization of agent interaction
- - Agent object inheritance
- - Using `batch_run` to collect data on multiple combinations of model parameters
+
+- `Person` agents that inherit from `CellAgent` and share cells on an `OrthogonalMooreGrid`
+- `DataCollector` for tracking savings, loans and population counts
+- `Slider` for adjusting initial model parameters
+- `SolaraViz` with `SpaceRenderer` and `AgentPortrayalStyle` for drawing people on the grid
+- Running parameter sweeps with `batch_run.py`
 
 ## Installation
 
-To install the dependencies use pip and the requirements.txt in this directory. e.g.
+With Python 3.12 or later, install the dependencies from this directory:
 
-```
-    $ pip install -r requirements.txt
+```bash
+pip install -r requirements.txt
 ```
 
 ## Interactive Model Run
 
-To run the model interactively, use `solara run app.py` in this directory:
-
-```
-    $ solara run app.py
+```bash
+solara run app.py
 ```
 
-Then open your browser to [http://localhost:8765/](http://localhost:8765/), select the model parameters, press Reset, then Start.
+Open [http://localhost:8765/](http://localhost:8765/) and press **▶** to start with the displayed settings. After changing a model parameter, press **Reset** to apply the new values.
+
+The **People** slider sets the initial population (25 by default). Several people can share a cell, so their circles may overlap. A circle is green when savings exceed the **Rich Threshold**, red when loans exceed $10, and blue otherwise.
 
 ## Batch Run
 
@@ -44,10 +48,9 @@ To update the parameters to test other parameter sweeps, edit the list of parame
 ## Files
 
 * ``app.py``: Launches visualization on Solara. Customize the visualization here.
-* ``bank_reserves/random_walker.py``: This defines a class that inherits from the Mesa Agent class. The main purpose is to provide a method for agents to move randomly one cell at a time.
-* ``bank_reserves/agents.py``: Defines the People and Bank classes.
+* ``bank_reserves/agents.py``: Defines the `Person` and `Bank` classes.
 * ``bank_reserves/model.py``: Defines the Bank Reserves model and the DataCollector functions.
-* ``batch_run.py``: Basically the same as model.py, but includes a Mesa BatchRunner. The result of the batch run will be a .csv file with the data from every step of every run.
+* ``batch_run.py``: Runs a parameter sweep and writes the results to `BankReservesModel_Data.csv`.
 
 ## Further Reading
 

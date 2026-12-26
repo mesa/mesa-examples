@@ -1,7 +1,7 @@
 from bank_reserves.agents import Person
 from bank_reserves.model import BankReservesModel
 from mesa.visualization import SolaraViz, SpaceRenderer, make_plot_component
-from mesa.visualization.components.portrayal_components import AgentPortrayalStyle
+from mesa.visualization.components import AgentPortrayalStyle
 from mesa.visualization.user_param import Slider
 
 # The colors here are taken from Matplotlib's tab10 palette
@@ -14,11 +14,8 @@ MID_COLOR = "#1f77b4"
 
 
 def person_portrayal(agent):
-    if agent is None:
-        return
-
     if not isinstance(agent, Person):
-        return
+        return None
 
     # set agent color based on savings and loans
     if agent.savings > agent.model.rich_threshold:
@@ -41,36 +38,25 @@ def post_process_lines(ax):
     ax.legend(loc="center left", bbox_to_anchor=(1, 0.9))
 
 
-# dictionary of user settable parameters - these map to the model __init__ parameters
 model_params = {
-    "init_people": Slider(
-        "People",
-        25,
-        1,
-        200,
-        # description="Initial Number of People"
-    ),
-    "rich_threshold": Slider(
-        "Rich Threshold",
-        10,
-        1,
-        20,
-        # description="Upper End of Random Initial Wallet Amount",
-    ),
-    "reserve_percent": Slider(
-        "Reserves",
-        50,
-        1,
-        100,
-        # description="Percent of deposits the bank has to hold in reserve",
-    ),
+    "init_people": Slider("People", 25, 1, 200),
+    "rich_threshold": Slider("Rich Threshold", 10, 1, 20),
+    "reserve_percent": Slider("Reserves", 50, 1, 100),
 }
 
-model = BankReservesModel()
+# Use the same slider values on first load as SolaraViz uses on Reset.
+model = BankReservesModel(
+    **{name: slider.value for name, slider in model_params.items()}
+)
 
-renderer = SpaceRenderer(model, backend="matplotlib").setup_agents(person_portrayal)
+# Keep the full grid in view even when only a few cells are occupied.
+renderer = (
+    SpaceRenderer(model, backend="matplotlib")
+    .setup_structure(alpha=0)
+    .setup_agents(person_portrayal)
+)
+renderer.render()
 renderer.post_process = post_process_space
-renderer.draw_agents()
 
 lineplot_component = make_plot_component(
     {"Rich": RICH_COLOR, "Poor": POOR_COLOR, "Middle Class": MID_COLOR},
