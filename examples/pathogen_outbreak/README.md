@@ -24,9 +24,7 @@ analyzing changes in infection, death and immunity rates.
 
 1. **Initialization** — each citizen starts in a distinct, randomly chosen cell. Movement is limited to empty cells. Choose `0 <= infn <= n <= width * height` so that every citizen fits and the initial infections fit the population.
 2. **Activation** — citizens take turns in a new random order each step. An infection takes effect immediately, so it can spread to another citizen later in the same step. A citizen who recovers can only infect neighbours who act before that recovery.
-3. **Disease Spread** — each step, healthy agents check their neighbours including diagonals.
-   If any are infected, there is a configurable chance of transmission.
-   No latency period — infection is immediate on contact,chance of getting an infection is 60%.
+3. **Disease spread** — after moving, a healthy citizen with at least one infected neighbour (including diagonals) has one chance to become infected that turn. The default is 60%, regardless of the number of infected neighbours.
 4. **Quarantine System** — the model monitors total infected count each step.
    When it exceeds the upper threshold, quarantine activates. It only lifts
    when infected drops below the lower threshold.
@@ -73,8 +71,8 @@ solara run app.py
 | `n` | Number of citizens | 100 |
 | `infn` | Initially infected | 5 |
 | `width` / `height` | Grid dimensions | 20 x 20 |
-| `spread_chance` | Transmission probability on contact | 0.6 |
-| `death_chance` | probability of death after infection(only once) | 0.1 |
+| `spread_chance` | Transmission probability per exposed turn | 0.6 |
+| `death_chance` | Probability of death when an infection resolves | 0.1 |
 | `compliance` | Fraction of citizens who follow quarantine | 0.25 |
 | `quarantine_threshold_strt` | Infected count that triggers quarantine | 25 |
 | `quarantine_threshold_stp` | Infected count that lifts quarantine | 5 |
