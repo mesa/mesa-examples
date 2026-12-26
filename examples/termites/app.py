@@ -1,23 +1,19 @@
 from mesa.visualization import SolaraViz, SpaceRenderer
+from mesa.visualization.components import AgentPortrayalStyle, PropertyLayerStyle
 from termites.model import TermiteModel
 
-wood_chip_portrayal = {
-    "woodcell": {
-        "color": "blue",
-        "alpha": 0.6,
-        "colorbar": False,
-        "vmin": 0,
-        "vmax": 2,
-    },
-}
+
+def wood_chip_portrayal(layer):
+    if layer == "woodcell":
+        return PropertyLayerStyle(
+            color="blue", alpha=0.6, colorbar=False, vmin=0, vmax=2
+        )
 
 
 def agent_portrayal(agent):
-    return {
-        "marker": ">",
-        "color": "red" if agent.has_woodchip else "black",
-        "size": 10,
-    }
+    return AgentPortrayalStyle(
+        marker=">", color="red" if agent.has_woodchip else "black", size=10
+    )
 
 
 model_params = {

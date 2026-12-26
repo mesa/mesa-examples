@@ -6,7 +6,7 @@ A simple agent-based model simulating ant foraging behavior on a hexagonal grid.
 
 -   **HexGrid**: Demonstrates `mesa.discrete_space.HexGrid` (toroidal).
 -   **PropertyLayer**: Uses `mesa.discrete_space.PropertyLayer` for efficient pheromone and resource management (NumPy-backed).
--   **Solara Visualization**: Interactive visualization using `SolaraViz` and `make_space_component`.
+-   **Solara Visualization**: Interactive visualization using `SolaraViz` and `SpaceRenderer`.
 
 ## Installation
 

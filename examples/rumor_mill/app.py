@@ -60,9 +60,10 @@ rumor_model = RumorMillModel(
 )
 
 # Create grid renderer to visualize agents on the grid
-renderer = SpaceRenderer(model=rumor_model, backend="matplotlib").render(
-    agent_portrayal=agent_portrayal
+renderer = SpaceRenderer(model=rumor_model, backend="matplotlib").setup_agents(
+    agent_portrayal
 )
+renderer.render()
 
 # Create plot components to track metrics over time
 rumor_spread_plot = make_plot_component(

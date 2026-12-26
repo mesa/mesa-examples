@@ -7,6 +7,7 @@ from mesa.visualization import (
     SpaceRenderer,
     make_plot_component,
 )
+from mesa.visualization.components import AgentPortrayalStyle
 from virus_antibody.agents import AntibodyAgent, VirusAgent
 from virus_antibody.model import VirusAntibodyModel
 
@@ -18,12 +19,7 @@ MARKER_CACHE["virus"] = MarkerStyle("*")
 
 def agent_portrayal(agent):
     """Portray an agent for visualization."""
-    portrayal = {}
-
     if isinstance(agent, AntibodyAgent):
-        portrayal["marker"] = MARKER_CACHE["antibody"]
-        portrayal["size"] = 30
-
         if isinstance(agent.target, weakref.ReferenceType):
             target_obj = agent.target()  # dereference the weakref
         else:
@@ -31,27 +27,22 @@ def agent_portrayal(agent):
 
         if target_obj == agent:
             # gray if ko
-            portrayal["color"] = "gray"
-            portrayal["layer"] = 2
+            color = "gray"
 
         elif target_obj is None:
             # Blue if moving
-            portrayal["color"] = "blue"
-            portrayal["layer"] = 1
+            color = "blue"
 
         else:
             # Purple if aiming for virus
-            portrayal["color"] = "purple"
-            portrayal["layer"] = 1
+            color = "purple"
+
+        return AgentPortrayalStyle(
+            marker=MARKER_CACHE["antibody"], color=color, size=30
+        )
 
     elif isinstance(agent, VirusAgent):
-        portrayal["marker"] = MARKER_CACHE["virus"]
-        portrayal["size"] = 50
-        portrayal["color"] = "red"
-        portrayal["filled"] = True
-        portrayal["layer"] = 0
-
-    return portrayal
+        return AgentPortrayalStyle(marker=MARKER_CACHE["virus"], color="red", size=50)
 
 
 # Setup model parameters for the visualization interface

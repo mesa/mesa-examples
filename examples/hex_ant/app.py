@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap, ListedColormap
 from mesa.visualization import SolaraViz, SpaceRenderer
-from mesa.visualization.components import PropertyLayerStyle
+from mesa.visualization.components import AgentPortrayalStyle, PropertyLayerStyle
 
 try:
     from .agent import AntState
@@ -18,10 +18,10 @@ def agent_portrayal(agent):
     Portrayal for the Ant agents.
     """
     if agent.state == AntState.FORAGING:
-        return {"color": "tab:red", "size": 19}
+        return AgentPortrayalStyle(color="tab:red", size=19)
     elif agent.state == AntState.RETURNING:
         # Gold color for ants carrying food
-        return {"color": "gold", "size": 17}
+        return AgentPortrayalStyle(color="gold", size=17)
 
 
 def property_portrayal(layer):
