@@ -19,6 +19,11 @@ class TermiteModel(Model):
             wood_chip_density: Density of wood chips in the grid.
             rng : Random number generator for reproducibility.
         """
+        if not 0 <= num_termites <= width * height:
+            raise ValueError(
+                "num_termites must be between 0 and the number of grid cells"
+            )
+
         super().__init__(rng=rng)
         self.num_termites = num_termites
         self.wood_chip_density = wood_chip_density
