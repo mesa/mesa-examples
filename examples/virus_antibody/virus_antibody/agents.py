@@ -64,11 +64,7 @@ class AntibodyAgent(CellularAgent):
         nearby_agents, distances = self.space.get_agents_in_radius(
             self.position, self.sight_range
         )
-        nearby_viruses = [
-            (distance, a)
-            for a, distance in zip(nearby_agents, distances)
-            if isinstance(a, VirusAgent)
-        ]
+        nearby_viruses = [a for a in nearby_agents if isinstance(a, VirusAgent)]
         nearby_antibodies = [
             a
             for a in nearby_agents
@@ -78,7 +74,8 @@ class AntibodyAgent(CellularAgent):
         # Acquire a virus target if we don't already have one
         # get_agents_in_radius does not sort by distance, so look for the closest
         if self.target is None and nearby_viruses:
-            _, closest = min(nearby_viruses, key=lambda pair: pair[0])
+            distance = dict(zip(nearby_agents, distances))
+            closest = min(nearby_viruses, key=distance.get)
             self.target = weakref.ref(closest)
 
         # Communicate and maybe duplicate
