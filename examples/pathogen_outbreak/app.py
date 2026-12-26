@@ -17,6 +17,8 @@ def make_agent(agent):
     )
 
 
+# Even the smallest grid must fit 300 citizens, and the smallest population
+# must allow 20 initial infections.
 model_params = {
     "compliance": {
         "type": "SliderFloat",
@@ -30,7 +32,7 @@ model_params = {
         "type": "SliderInt",
         "value": 100,
         "label": "Citizens",
-        "min": 10,
+        "min": 20,
         "max": 300,
         "step": 10,
     },
@@ -42,17 +44,19 @@ model_params = {
         "max": 20,
         "step": 1,
     },
-    "width": {"type": "SliderInt", "value": 20, "label": "Width", "min": 10, "max": 50},
+    "width": {"type": "SliderInt", "value": 20, "label": "Width", "min": 18, "max": 50},
     "height": {
         "type": "SliderInt",
         "value": 20,
         "label": "Height",
-        "min": 10,
+        "min": 18,
         "max": 50,
     },
 }
 
-model = PathogenModel(n=100, infn=5, width=25, height=25, rng=42)
+model = PathogenModel(
+    **{key: param["value"] for key, param in model_params.items()}, rng=42
+)
 
 renderer = SpaceRenderer(model, backend="matplotlib").setup_agents(make_agent)
 renderer.render()
