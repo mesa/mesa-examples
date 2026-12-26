@@ -187,7 +187,6 @@ class AcoTspModel(mesa.Model):
             # self.grid.place_agent(agent, city)
             # agent._cities_visited.append(city) # FIXME should be endogenous to agent
 
-        self.num_steps = 0
         self.best_path = None
         self.best_distance = float("inf")
         self.best_distance_iter = float("inf")
@@ -196,7 +195,7 @@ class AcoTspModel(mesa.Model):
 
         self.datacollector = mesa.datacollection.DataCollector(
             model_reporters={
-                "num_steps": "num_steps",
+                "num_steps": "time",
                 "best_distance": "best_distance",
                 "best_distance_iter": "best_distance_iter",
                 "best_path": "best_path",
@@ -207,8 +206,6 @@ class AcoTspModel(mesa.Model):
             },
         )
         self.datacollector.collect(self)  # Collect initial state at steps=0
-
-        self.running = True
 
     def update_pheromone(self, q: float = 100, ro: float = 0.5):
         # tau_ij(t+1) = (1-ro)*tau_ij(t) + delta_tau_ij(t)
@@ -244,7 +241,7 @@ class AcoTspModel(mesa.Model):
 
         self.best_distance_iter = best_instance_iter
 
-        if self.num_steps >= self.max_steps:
-            self.running = False
+        if self.time >= self.max_steps:
+            self.stop()
 
         self.datacollector.collect(self)

@@ -46,6 +46,18 @@ def test_model_steps(model_class):
     assert model.time == 10.0
 
 
+def test_aco_tsp_stops_at_max_steps():
+    """The ants should count their steps and stop after max_steps."""
+    aco_tsp = importlib.import_module("examples.aco_tsp.aco_tsp.model")
+    model = aco_tsp.AcoTspModel(num_agents=2, max_steps=3)
+    model.run_for(10)
+
+    data = model.datacollector.get_model_vars_dataframe()
+    assert data["num_steps"].tolist() == [0, 1, 2, 3]
+    assert model.time == 3
+    assert model.stopped
+
+
 def test_hotelling_store_reporters():
     """Each store should have a column for each metric under its own ID."""
     hotelling = importlib.import_module("examples.hotelling_law.hotelling_law.model")
