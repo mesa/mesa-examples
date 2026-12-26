@@ -2,6 +2,7 @@ from mesa.visualization import SolaraViz, SpaceRenderer, make_plot_component
 from mesa.visualization.components import PropertyLayerStyle
 from model import GameOfLifeModel
 
+
 def propertylayer_portrayal(layer):
     return PropertyLayerStyle(
         color="black",
