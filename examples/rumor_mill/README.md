@@ -57,7 +57,7 @@ This opens a web interface where you can:
 - **know_rumor_ratio** (0.0-1.0): Initial percentage of agents who know the rumor
 - **rumor_spread_chance** (0.0-1.0): Probability of successful rumor transmission
 - **recovery_rate** (0.0-1.0): Probability an informed agent forgets the rumor each step (default `0.0`, matching the original model's behavior)
-- **eight_neightborhood** (True/False): Use 8 neighbors (Moore) vs 4 neighbors (Von Neumann)
+- **eight_neighborhood** (True/False): Use 8 neighbors (Moore) vs 4 neighbors (Von Neumann)
 - **width/height**: Grid dimensions
 
 ## Code Structure
@@ -101,7 +101,7 @@ model = RumorMillModel(
     know_rumor_ratio=0.3,
     rumor_spread_chance=0.5,
     recovery_rate=0.05,
-    eight_neightborhood=False,
+    eight_neighborhood=False,
 )
 
 for i in range(100):

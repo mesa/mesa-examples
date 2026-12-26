@@ -16,7 +16,7 @@ class RumorMillModel(Model):
         height=10,
         know_rumor_ratio=0.01,
         rumor_spread_chance=0.5,
-        eight_neightborhood=False,
+        eight_neighborhood=False,
         rng=None,
         recovery_rate=0.0,
     ):
@@ -28,7 +28,7 @@ class RumorMillModel(Model):
             height: Grid height
             know_rumor_ratio: Initial proportion of agents who know the rumor (0.0-1.0)
             rumor_spread_chance: Probability of successful rumor transmission (0.0-1.0)
-            eight_neightborhood: If True, use Moore (8-neighbor), else Von Neumann (4-neighbor)
+            eight_neighborhood: If True, use Moore (8-neighbor), else Von Neumann (4-neighbor)
             rng: Random seed for reproducibility
         """
         super().__init__(rng=rng)
@@ -38,7 +38,7 @@ class RumorMillModel(Model):
         self.recovery_rate = recovery_rate
 
         # Create grid with appropriate neighborhood type
-        if eight_neightborhood:
+        if eight_neighborhood:
             self.grid = OrthogonalMooreGrid(
                 (width, height), random=self.random
             )  # 8 neighbors
