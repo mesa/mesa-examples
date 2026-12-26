@@ -45,8 +45,6 @@ class ForestFire(mesa.Model):
     def _collect_step(self):
         """Collect data after burn events at this tick and halt if no fire remains."""
         self.datacollector.collect(self)
-
-        # Halt if no more fire
         if self.count_type(self, "On Fire") == 0:
             self.stop()
 

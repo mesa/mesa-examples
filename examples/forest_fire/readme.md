@@ -22,11 +22,11 @@ To view and run the model analyses, use the ``Forest Fire Model`` Notebook.
 
 ### ``forest_fire/model.py``
 
-This defines the model. There is one agent class, **TreeCell**. Each TreeCell object has (x, y) coordinates on the grid, and its condition is *Fine* by default. When a tree ignites (`TreeCell.ignite`), it schedules a one-off `TreeCell.burn` event one time unit later via `self.model.schedule_event(self.burn, after=1)`. When that event fires, the tree ignites any *Fine* neighbors and becomes *Burned Out*.
+This defines the model. There is one agent class, **TreeCell**. Each TreeCell object has (x, y) coordinates on the grid, and its condition is *Fine* by default. When a tree catches fire, it schedules its own `burn` event one time unit later. In that event it ignites any *Fine* neighbors and becomes *Burned Out*.
 
 The **ForestFire** class is the model container. It is instantiated with width and height parameters which define the grid size, and density, which is the probability of any given cell having a tree in it. When a new model is instantiated, cells are randomly filled with trees with probability equal to density. All the trees in the left-hand column (x=0) are ignited.
 
-Only burning trees schedule events, so *Fine* and *Burned Out* trees are never polled. A recurring low-priority event collects data after each tick's burn events and stops the model via `self.stop()` once no trees remain *On Fire*.
+After each tick's burn events the model collects data, and it stops once no trees are *On Fire*.
 
 
 ### ``forest_fire/server.py``
