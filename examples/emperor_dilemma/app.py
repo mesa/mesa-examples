@@ -86,7 +86,7 @@ model_params = {
     "height": 25,
 }
 
-model = EmperorModel()
+model = EmperorModel(rng=42, width=40, height=25)
 
 renderer = SpaceRenderer(
     model,

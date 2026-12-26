@@ -53,7 +53,7 @@ def color_patch_draw(cell):
     return AgentPortrayalStyle(color=_COLORS[cell.state], size=100)
 
 
-model = ColorPatches()
+model = ColorPatches(width=grid_rows, height=grid_cols)
 # The old space drawer took draw_grid=False; hide the grid lines the renderer draws instead.
 renderer = (
     SpaceRenderer(model, backend="matplotlib")

@@ -73,7 +73,7 @@ model_params = {
     },
 }
 
-model = AxelrodModel()
+model = AxelrodModel(rng=42)
 
 page = SolaraViz(
     model,
