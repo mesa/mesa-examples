@@ -101,3 +101,38 @@ def test_rainfall_raindrops_flow_out_at_every_edge():
         assert raindrop.is_at_boundary, pos
 
     assert model.outflow == len(edges)
+
+
+def test_urban_growth_reproducibility():
+    """Models with the same seed should produce identical trajectories."""
+    from gis.urban_growth.urban_growth.model import UrbanGrowth  # noqa: PLC0415
+
+    m1 = UrbanGrowth(rng=42)
+    m2 = UrbanGrowth(rng=42)
+    m1.run_for(5)
+    m2.run_for(5)
+
+    df1 = m1.datacollector.get_model_vars_dataframe()
+    df2 = m2.datacollector.get_model_vars_dataframe()
+    assert df1.equals(df2)
+    assert [c.urban for c in m1.space.raster_layer] == [
+        c.urban for c in m2.space.raster_layer
+    ]
+
+
+def test_urban_growth_is_at_boundary():
+    """Boundary checks should match 0-based raster coordinates on all four edges."""
+    from gis.urban_growth.urban_growth.model import UrbanGrowth  # noqa: PLC0415
+
+    model = UrbanGrowth(rng=42)
+    city = model.space
+    height = city.raster_layer.height
+    width = city.raster_layer.width
+
+    assert city.is_at_boundary(0, width // 2)
+    assert city.is_at_boundary(height - 1, width // 2)
+    assert city.is_at_boundary(height // 2, 0)
+    assert city.is_at_boundary(height // 2, width - 1)
+    assert not city.is_at_boundary(height // 2, width // 2)
+    assert not city.is_at_boundary(height, width // 2)
+    assert not city.is_at_boundary(height // 2, width)

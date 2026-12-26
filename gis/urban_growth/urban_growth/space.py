@@ -1,11 +1,9 @@
 from __future__ import annotations
 
 import gzip
-import random
 
 import mesa
 import mesa_geo as mg
-import numpy as np
 import rasterio as rio
 
 
@@ -45,12 +43,12 @@ class UrbanCell(mg.Cell):
 
     def _new_spreading_center_growth(self) -> None:
         if self.new_urbanized:
-            x = np.random.randint(self.model.max_coefficient)
+            x = self.model.rng.integers(self.model.max_coefficient)
             if x < self.model.breed_coefficient:
                 neighbors = self.model.space.raster_layer.get_neighboring_cells(
                     self.pos, moore=True
                 )
-                for random_neighbor in random.choices(neighbors, k=2):
+                for random_neighbor in self.model.random.choices(neighbors, k=2):
                     if (not random_neighbor.urban) and random_neighbor.suitable:
                         random_neighbor.urban = True
                         random_neighbor.new_urbanized = True
@@ -58,7 +56,7 @@ class UrbanCell(mg.Cell):
 
     def _edge_growth(self) -> None:
         if self.urban:
-            x = np.random.randint(self.model.max_coefficient)
+            x = self.model.rng.integers(self.model.max_coefficient)
             if x < self.model.spread_coefficient:
                 neighbors = self.model.space.raster_layer.get_neighboring_cells(
                     self.pos, moore=True
@@ -66,7 +64,9 @@ class UrbanCell(mg.Cell):
                 urban_neighbors = [c for c in neighbors if c.urban]
                 non_urban_neighbors = [c for c in neighbors if not c.urban]
                 if len(urban_neighbors) > 1 and len(non_urban_neighbors) > 0:
-                    random_non_urban_neighbor = random.choice(non_urban_neighbors)
+                    random_non_urban_neighbor = self.model.random.choice(
+                        non_urban_neighbors
+                    )
                     if random_non_urban_neighbor.suitable:
                         random_non_urban_neighbor.urban = True
                         random_non_urban_neighbor.new_urbanized = True
@@ -109,7 +109,7 @@ class City(mg.GeoSpace):
     def is_at_boundary(self, row_idx, col_idx):
         return (
             row_idx == 0
-            or row_idx == self.raster_layer.height
+            or row_idx == self.raster_layer.height - 1
             or col_idx == 0
-            or col_idx == self.raster_layer.width
+            or col_idx == self.raster_layer.width - 1
         )
