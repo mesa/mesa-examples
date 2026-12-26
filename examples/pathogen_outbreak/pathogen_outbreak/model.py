@@ -44,6 +44,7 @@ class PathogenModel(Model):
         self.quarantine_thresh_up = quarantine_threshold_strt
         self.quarantine_thresh_lw = quarantine_threshold_stp
         self.infected_count = infn
+        self.running = infn > 0
         self.quarantine_status = False
 
         self.grid = OrthogonalMooreGrid(
@@ -70,6 +71,10 @@ class PathogenModel(Model):
         self.datacollector.collect(self)
 
     def step(self):
+        # Fixed-duration runs can advance the clock after the outbreak ends.
+        if not self.running:
+            return
+
         if self.infected_count > self.quarantine_thresh_up:
             self.quarantine_status = True
         elif self.infected_count < self.quarantine_thresh_lw:
@@ -77,4 +82,7 @@ class PathogenModel(Model):
 
         self.agents.shuffle_do("step")
         self.infected_count = c_infected(self)
+        if self.infected_count == 0:
+            self.quarantine_status = False
+            self.running = False
         self.datacollector.collect(self)
