@@ -12,7 +12,7 @@ To run the model interactively, run the following command (requires Mesa 4.0.0a2
  solara run app.py
  ```
 
-Then open your browser to [http://127.0.0.1:8521/](http://127.0.0.1:8521/) and press Reset, then Run.
+Then open your browser to [http://localhost:8765/](http://localhost:8765/) and press **▶** to start with the displayed settings. After changing a model parameter, press **Reset** to apply the new values.
 
 To view and run the model analyses, use the ``Forest Fire Model`` Notebook.
 
@@ -29,9 +29,9 @@ The **ForestFire** class is the model container. It is instantiated with width a
 After each tick's burn events the model collects data, and it stops once no trees are *On Fire*.
 
 
-### ``forest_fire/server.py``
+### ``app.py``
 
-This code defines and launches the in-browser visualization for the ForestFire model. It includes the **forest_fire_draw** method, which takes a TreeCell object as an argument and turns it into a portrayal to be drawn in the browser. Each tree is drawn as a rectangle filling the entire cell, with a color based on its condition. *Fine* trees are green, *On Fire* trees red, and *Burned Out* trees are black.
+This code defines the in-browser visualization for the ForestFire model. It includes the **forest_fire_portrayal** function, which takes a TreeCell object as an argument and turns it into a portrayal to be drawn in the browser. Each tree is drawn as a rectangle filling the entire cell, with a color based on its condition. *Fine* trees are green, *On Fire* trees red, and *Burned Out* trees are black.
 
 ## Further Reading
 
