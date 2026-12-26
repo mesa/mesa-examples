@@ -89,6 +89,20 @@ def test_hotelling_store_reporters():
     assert data.filter(regex="^Store_").iloc[0].to_dict() == expected
 
 
+def test_hotelling_store_moves_only_for_more_market_share():
+    """A store should stay put unless a neighbouring cell gives it more customers."""
+    hotelling = importlib.import_module("examples.hotelling_law.hotelling_law.model")
+    model = hotelling.HotellingModel(
+        n_stores=2, n_consumers=50, mode="moving_only", mobility_rate=100, rng=3
+    )
+    stores = list(model.agents_by_type[hotelling.StoreAgent])
+    for _ in range(30):
+        for store in stores:
+            cell, share = store.cell, store.estimate_market_share()
+            store.move()
+            assert store.cell is cell or store.estimate_market_share() > share
+
+
 def test_caching_and_replay_stops_when_everyone_is_happy():
     """The run should end in the first step in which all agents are happy."""
     schelling = importlib.import_module("examples.caching_and_replay.model")
