@@ -1,10 +1,8 @@
 import math
-import random
 from pathlib import Path
 
 import mesa
 import mesa_geo as mg
-import numpy as np
 from shapely.geometry import Point
 
 from .space import UgandaArea
@@ -24,10 +22,10 @@ class Person(mg.GeoAgent):
         world_coord_point = Point(
             self.model.space.population_layer.transform @ self.img_coord
         )
-        random_world_coord_x = world_coord_point.x + np.random.uniform(
+        random_world_coord_x = world_coord_point.x + self.random.uniform(
             -self.MOBILITY_RANGE_X, self.MOBILITY_RANGE_X
         )
-        random_world_coord_y = world_coord_point.y + np.random.uniform(
+        random_world_coord_y = world_coord_point.y + self.random.uniform(
             -self.MOBILITY_RANGE_Y, self.MOBILITY_RANGE_Y
         )
         self.geometry = Point(random_world_coord_x, random_world_coord_y)
@@ -38,7 +36,7 @@ class Person(mg.GeoAgent):
         )
         found = False
         while neighborhood and not found:
-            next_img_coord = random.choice(neighborhood)
+            next_img_coord = self.random.choice(neighborhood)
             world_coord_point = Point(
                 self.model.space.population_layer.transform @ next_img_coord
             )
@@ -57,8 +55,9 @@ class Population(mesa.Model):
         population_gzip_file="../data/popu.asc.gz",
         lake_zip_file="../data/lake.zip",
         world_zip_file="../data/clip.zip",
+        rng=None,
     ):
-        super().__init__()
+        super().__init__(rng=rng)
         self.space = UgandaArea(crs="epsg:4326")
         self.space.load_data(
             script_directory / population_gzip_file,

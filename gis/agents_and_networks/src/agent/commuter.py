@@ -1,10 +1,7 @@
 from __future__ import annotations
 
-import random
-
 import mesa
 import mesa_geo as mg
-import numpy as np
 import pyproj
 from shapely.geometry import LineString, Point
 
@@ -46,10 +43,10 @@ class Commuter(mg.GeoAgent):
     def __init__(self, model, geometry, crs) -> None:
         super().__init__(model, geometry, crs)
         self.my_home = None
-        self.start_time_h = round(np.random.normal(6.5, 1))
+        self.start_time_h = round(self.random.gauss(6.5, 1))
         while self.start_time_h < 6 or self.start_time_h > 9:
-            self.start_time_h = round(np.random.normal(6.5, 1))
-        self.start_time_m = np.random.randint(0, 12) * 5
+            self.start_time_h = round(self.random.gauss(6.5, 1))
+        self.start_time_m = self.random.randrange(12) * 5
         self.end_time_h = self.start_time_h + 8  # will work for 8 hours
         self.end_time_m = self.start_time_m
         self.happiness_work = 100.0
@@ -226,9 +223,11 @@ class Commuter(mg.GeoAgent):
             ]
             if (
                 commuters_to_check
-                and np.random.uniform(0.0, 100.0) < self.CHANCE_NEW_FRIEND
+                and self.random.uniform(0.0, 100.0) < self.CHANCE_NEW_FRIEND
             ):
-                target_friend = random.choice(commuters_to_check)
+                # in a fixed order, because they come from a set
+                commuters_to_check.sort(key=lambda c: c.unique_id)
+                target_friend = self.random.choice(commuters_to_check)
                 target_friend.work_friends_id.append(self.unique_id)
                 self.work_friends_id.append(target_friend.unique_id)
             for work_friend_id in self.work_friends_id:

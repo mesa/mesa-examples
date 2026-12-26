@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import uuid
-from random import randrange
 
 import mesa
 import mesa_geo as mg
@@ -25,7 +24,7 @@ class Building(mg.GeoAgent):
         super().__init__(model=model, geometry=geometry, crs=crs)
         self.entrance = None
         self.name = str(uuid.uuid4())
-        self.function = randrange(3)
+        self.function = self.random.randrange(3)
 
     def __repr__(self) -> str:
         return (

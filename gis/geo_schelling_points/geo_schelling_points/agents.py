@@ -1,5 +1,3 @@
-import random
-
 import mesa_geo as mg
 from shapely.geometry import Point
 
@@ -55,7 +53,8 @@ class RegionAgent(mg.GeoAgent):
         min_x, min_y, max_x, max_y = self.geometry.bounds
         while not self.geometry.contains(
             random_point := Point(
-                random.uniform(min_x, max_x), random.uniform(min_y, max_y)
+                self.random.uniform(min_x, max_x),
+                self.random.uniform(min_y, max_y),
             )
         ):
             continue

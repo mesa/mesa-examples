@@ -52,6 +52,34 @@ def test_model_steps(model_class):
     model.run_for(10)
 
 
+@pytest.mark.parametrize(
+    ("module", "name", "steps"),
+    [
+        # long enough for the commuters to make friends at work
+        ("agents_and_networks.src.model.model", "AgentsAndNetworks", 100),
+        ("geo_schelling_points.geo_schelling_points.model", "GeoSchellingPoints", 3),
+        ("geo_sir.geo_sir.model", "GeoSir", 3),
+        ("population.population.model", "Population", 3),
+        ("rainfall.rainfall.model", "Rainfall", 3),
+    ],
+)
+def test_seed_reproduces_the_run(module, name, steps):
+    """The same seed gives the same agents in the same places, another seed doesn't."""
+    if name == "AgentsAndNetworks":
+        pytest.importorskip("momepy")
+    model_class = getattr(importlib.import_module(f"gis.{module}"), name)
+
+    def run(seed):
+        model = model_class(rng=seed)
+        model.run_for(steps)
+        attributes = ("unique_id", "pos", "geometry", "work_friends_id")
+        return [[getattr(a, name, None) for name in attributes] for a in model.agents]
+
+    first = run(42)
+    assert run(42) == first
+    assert run(43) != first
+
+
 def test_geo_schelling_stops_only_when_all_agents_are_happy():
     """Regions stay in the model when their occupant moves, so everyone keeps acting."""
     from gis.geo_schelling.model import GeoSchelling  # noqa: PLC0415

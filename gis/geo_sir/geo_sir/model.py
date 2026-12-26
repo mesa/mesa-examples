@@ -17,7 +17,12 @@ class GeoSir(mesa.Model):
     unique_id = "HOODNUM"
 
     def __init__(
-        self, pop_size=30, init_infected=0.2, exposure_distance=500, infection_risk=0.2
+        self,
+        pop_size=30,
+        init_infected=0.2,
+        exposure_distance=500,
+        infection_risk=0.2,
+        rng=None,
     ):
         """Create a new InfectedModel
         :param pop_size:        Size of population
@@ -26,8 +31,9 @@ class GeoSir(mesa.Model):
                                     to be exposed to each other
         :param infection_risk:      Probability of agent to become infected,
                                     if it has been exposed to another infected
+        :param rng:                 Seed for the random numbers of the model
         """
-        super().__init__()
+        super().__init__(rng=rng)
         self.space = mg.GeoSpace(warn_crs_conversion=False)
         self.counts = None
         self.reset_counts()
