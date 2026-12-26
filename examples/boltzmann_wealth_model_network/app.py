@@ -51,7 +51,6 @@ def post_process(ax):
     fig = ax.get_figure()
     if len(fig.axes) == 1:
         sm = ScalarMappable(norm=Normalize(vmin=0, vmax=10), cmap="viridis")
-        sm.set_array([])
         fig.colorbar(sm, ax=ax, label="wealth")
 
 
@@ -82,20 +81,3 @@ page = SolaraViz(
     name="Boltzmann Wealth Model: Network",
 )
 page  # noqa
-
-
-# In a notebook environment, we can also display the visualization elements
-# directly.
-#
-#   SpaceGraph(model1)
-#   GiniPlot(model1)
-
-# The plots will be static. If you want to pick up model steps,
-# you have to make the model reactive first
-#
-#   reactive_model = solara.reactive(model1)
-#   SpaceGraph(reactive_model)
-
-# In a different notebook block:
-#
-#   reactive_model.value.step()
