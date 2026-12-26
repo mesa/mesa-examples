@@ -14,7 +14,7 @@ class BoltzmannWealthModelNetwork(Model):
 
         self.num_agents = n
         self.num_nodes = num_nodes if num_nodes >= self.num_agents else self.num_agents
-        self.G = nx.erdos_renyi_graph(n=self.num_nodes, p=0.5)
+        self.G = nx.erdos_renyi_graph(n=self.num_nodes, p=0.5, seed=self.random)
         self.grid = Network(self.G, capacity=1, random=self.random)
 
         # Set up data collection

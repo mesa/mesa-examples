@@ -142,3 +142,19 @@ def test_hotelling_reproducibility(mode, consumer_preferences):
     df1 = m1.datacollector.get_model_vars_dataframe()
     df2 = m2.datacollector.get_model_vars_dataframe()
     assert df1.equals(df2)
+
+
+def test_boltzmann_network_reproducibility():
+    """Models with the same seed should get the same graph and the same data."""
+    boltzmann = importlib.import_module(
+        "examples.boltzmann_wealth_model_network.boltzmann_wealth_model_network.model"
+    )
+    m1 = boltzmann.BoltzmannWealthModelNetwork(rng=42)
+    m2 = boltzmann.BoltzmannWealthModelNetwork(rng=42)
+    assert set(m1.G.edges) == set(m2.G.edges)
+
+    m1.run_for(10)
+    m2.run_for(10)
+    df1 = m1.datacollector.get_agent_vars_dataframe()
+    df2 = m2.datacollector.get_agent_vars_dataframe()
+    assert df1.equals(df2)
