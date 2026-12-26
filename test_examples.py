@@ -95,11 +95,22 @@ def test_server_utilization_includes_unfinished_service():
     assert model.server_utilization == 6 / 10
 
 
-def test_hotelling_reproducibility():
+@pytest.mark.parametrize(
+    ("mode", "consumer_preferences"),
+    [
+        ("default", "default"),
+        ("moving_only", "price"),
+    ],
+)
+def test_hotelling_reproducibility(mode, consumer_preferences):
     """Models with the same seed should produce identical trajectories."""
     hotelling = importlib.import_module("examples.hotelling_law.hotelling_law.model")
-    m1 = hotelling.HotellingModel(rng=42)
-    m2 = hotelling.HotellingModel(rng=42)
+    m1 = hotelling.HotellingModel(
+        mode=mode, consumer_preferences=consumer_preferences, rng=42
+    )
+    m2 = hotelling.HotellingModel(
+        mode=mode, consumer_preferences=consumer_preferences, rng=42
+    )
     m1.run_for(10)
     m2.run_for(10)
 
