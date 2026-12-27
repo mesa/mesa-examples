@@ -5,10 +5,11 @@ Run with ``solara run app.py`` from this directory.
 
 import solara
 from mesa.visualization import Slider, SolaraViz, make_plot_component
+from mesa.visualization.utils import update_counter
 
-try:
+if __package__:
     from .model import ThermostatHouse, ThermostatScenario
-except ImportError:
+else:
     from model import ThermostatHouse, ThermostatScenario
 
 TemperaturePlot = make_plot_component(
@@ -20,6 +21,7 @@ HeaterPlot = make_plot_component({"Heater": "#FFC914"})
 @solara.component
 def thermostat_view(model):
     """Show the current temperature and heater state."""
+    update_counter.get()
     return solara.Markdown(
         f"**t = {model.time:.2f}**  ·  temperature = {model.room.temperature:.2f}  ·  "
         f"heater {'on' if model.room.heater_on else 'off'}"
@@ -33,8 +35,8 @@ model_params = {
         "label": "Random Seed",
     },
     "initial_temperature": Slider("Initial temperature", 20, 0, 40, 1),
-    "heat_on_temp": Slider("Heater on below", 20.5, 15.0, 28.0, 0.5),
-    "heat_off_temp": Slider("Heater off above", 21.5, 15.0, 28.0, 0.5),
+    "heat_on_temp": Slider("Heater on at", 20.5, 15.0, 21.0, 0.5),
+    "heat_off_temp": Slider("Heater off at", 21.5, 21.5, 28.0, 0.5),
 }
 
 
