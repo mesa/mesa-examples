@@ -1,8 +1,9 @@
 import solara
 from matplotlib.figure import Figure
-
-from mesa.examples.experimental.tram_model.model import TramScenario, TransitSystem
-from mesa.examples.experimental.tram_model.utils import (
+from mesa.visualization import Slider, SolaraViz, make_plot_component
+from mesa.visualization.utils import update_counter
+from model import TramScenario, TransitSystem
+from utils import (
     POSITION_COLOR,
     SCALE,
     SPEED_COLOR,
@@ -10,8 +11,6 @@ from mesa.examples.experimental.tram_model.utils import (
     draw_track_view,
     tram_portrayal,
 )
-from mesa.visualization import Slider, SolaraViz, make_plot_component
-from mesa.visualization.utils import update_counter
 
 model_params = {
     "rng": {

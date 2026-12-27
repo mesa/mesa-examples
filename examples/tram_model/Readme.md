@@ -28,3 +28,4 @@ python model.py
 * ``agents.py``: Contains the `Tram` agent class, its motion and scheduled events.
 * ``app.py``: Code for the interactive visualization.
 * ``utils.py``: Palette and matplotlib drawing helpers used by ``app.py``.
+* ``test_tram_model.py``: Tests for the motion, the station stops, the recorded data and the app.

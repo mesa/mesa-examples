@@ -9,9 +9,13 @@ check whether a threshold has been crossed.
 
 from mesa import Model
 from mesa.datacollection import DataCollector
-from mesa.examples.experimental.tram_model.agents import Tram
 from mesa.experimental.data_collection import Recorder
 from mesa.experimental.scenarios import Scenario
+
+try:
+    from .agents import Tram
+except ImportError:
+    from agents import Tram
 
 
 class TramScenario(Scenario):
