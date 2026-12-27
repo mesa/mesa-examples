@@ -99,7 +99,10 @@ analyzing changes in infection, death and immunity rates.
 
 
 ## Continuous Space Examples
-_No user examples available yet._
+
+### [Predator Stalking](https://github.com/mesa/mesa-examples/tree/main/examples/predator_stalking)
+
+A predator rests, stalks and chases while grazing prey decide when to flee. Shows timed, interruptible actions with `should_interrupt` and callable priorities instead of a step loop.
 
 
 ## Network Examples
