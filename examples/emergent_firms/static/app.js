@@ -72,6 +72,7 @@ function getParams() {
         b:            Math.max(0, floatParam('#p-b', 1.0)),
         beta:         Math.max(1.0, floatParam('#p-beta', 2.0)),
         num_friends:  numFriends,
+        undirected:   Boolean($('#p-undirected')?.checked),
         make_friends: Boolean($('#p-makefriends')?.checked),
         max_friends:  maxFriends,
     };
@@ -1291,6 +1292,7 @@ agentSelect.addEventListener('change', () => {
 // Full snapshot handler (used on Init & Reset)
 async function handleInitSnapshot(snap) {
     currentStep = snap.step;
+    $('#p-undirected').checked = snap.undirected;
     stepDisplay.textContent = `Step: ${currentStep}`;
     updateModelCharts(snap.timeseries);
 

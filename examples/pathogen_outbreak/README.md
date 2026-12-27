@@ -22,20 +22,20 @@ analyzing changes in infection, death and immunity rates.
 
 ## How It Works
 
-1. **Initialization** — citizens are placed randomly on a Grid(OrthogonalMooreGrid).
-   A configurable number are set initially as infected.
-2. **Disease Spread** — each step, healthy agents check their neighbours including diagonals.
+1. **Initialization** — each citizen starts in a distinct, randomly chosen cell. Movement is limited to empty cells. Choose `0 <= infn <= n <= width * height` so that every citizen fits and the initial infections fit the population.
+2. **Activation** — citizens take turns in a new random order each step. An infection takes effect immediately, so it can spread to another citizen later in the same step. A citizen who recovers can only infect neighbours who act before that recovery.
+3. **Disease Spread** — each step, healthy agents check their neighbours including diagonals.
    If any are infected, there is a configurable chance of transmission.
    No latency period — infection is immediate on contact,chance of getting an infection is 60%.
-3. **Quarantine System** — the model monitors total infected count each step.
+4. **Quarantine System** — the model monitors total infected count each step.
    When it exceeds the upper threshold, quarantine activates. It only lifts
    when infected drops below the lower threshold.
-4. **Agent Behaviour during Quarantine:**
+5. **Agent Behaviour during Quarantine:**
    - Compliant agents(circles) - use Manhattan distance
      to flee away from all infected agents.
    - Non-compliant agents(squares) — move randomly, ignoring quarantine
    - Infected agents - compliant ones, freeze in place, simulating isolation or a lockdowned zone
-5. **Recovery** — after 10 steps of infection, agents recover to full
+6. **Recovery** — after 10 steps of infection, agents recover to full
    immunity or die with the probability of 10%. Dead agents remain
    on the grid as red circles/squares(this is an intentional mechanic) as a visual indicator to assess how compliance affects the compliant as well as non-compliant groups.It is to be noted that dead agents block movement as well.
 

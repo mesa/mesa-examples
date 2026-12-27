@@ -48,8 +48,8 @@ class VirusAntibodyModel(Model):
             virus_mutation_rate: Probability of mutation for viruses
 
         Indirect Args (not chosen in the graphic interface for clarity reasons):
-            antibody_memory_capacity: Number of virus DNA an antibody can remember
-            antibody_ko_timeout : Number of step after which an antibody can move after a KO
+            AntibodyAgent.memory_capacity: Number of DNA sequences in short-term memory.
+            AntibodyAgent.ko_timeout: Number of activations without movement after a knockout.
 
         """
 
@@ -71,7 +71,6 @@ class VirusAntibodyModel(Model):
         # Statistics
         self.antibodies_killed = 0
         self.virus_killed = 0
-        self.running = True
 
         # Set up data collection
         model_reporters = {
@@ -132,10 +131,10 @@ class VirusAntibodyModel(Model):
             or len(self.agents_by_type[VirusAgent]) > 200
         ):
             print("Too many agents, stopping the simulation")
-            self.running = False
+            self.stop()
         elif len(self.agents_by_type[AntibodyAgent]) == 0:
-            self.running = False
+            self.stop()
             print("All antibodies are dead")
         elif len(self.agents_by_type[VirusAgent]) == 0:
-            self.running = False
+            self.stop()
             print("All viruses are dead")
