@@ -59,7 +59,7 @@ Speeds        Output      Last takeovers      Balance points
 3, 2, 1        54.3%        0.075, 0.125        0.500, 0.833
 ```
 
-The output is a share of the maximum, which is reached if nobody ever waits. A position is the share of all the work on an item that is done. In the last three orders the takeovers don't settle at the balance points.
+The output is a share of the maximum, which is reached if nobody ever waits. A position is the share of all the work on an item that is done. In the last three orders the takeovers never settle, so the values shown are only a snapshot.
 
 ## Files
 

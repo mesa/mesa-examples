@@ -11,7 +11,7 @@ from model import BucketBrigade, BucketBrigadeScenario
 
 WORKER_COLORS = ("#257de0", "#eb6834", "#1baf7a")
 MAXIMUM_COLOR = "#666666"
-TIME_SHOWN = 60  # units of time the plots show, or at least show
+TIME_SHOWN = 60  # units of time; the plot of the finished items can show more
 
 model_params = {
     "speeds": {
