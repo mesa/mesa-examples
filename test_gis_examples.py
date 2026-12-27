@@ -74,7 +74,7 @@ def test_geo_schelling_stops_when_full(monkeypatch, density, minority_pc):
     unhappy = sum(_is_unhappy(model, a) for a in model.agents)
     assert (unhappy > 0) == (minority_pc > 0)
 
-    model.step()
+    model.run_for(1)
 
     assert not model.running
     assert [a.atype for a in model.agents] == initial_types
