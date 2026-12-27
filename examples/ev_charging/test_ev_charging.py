@@ -24,7 +24,7 @@ def test_event_driven_timings_without_step():
         (
             a.unique_id,
             a.mode,
-            round(a.battery, 6),
+            round(a.battery.value, 6),
             round(a.position[0], 6),
             round(a.position[1], 6),
         )
@@ -34,7 +34,7 @@ def test_event_driven_timings_without_step():
         (
             a.unique_id,
             a.mode,
-            round(a.battery, 6),
+            round(a.battery.value, 6),
             round(a.position[0], 6),
             round(a.position[1], 6),
         )
@@ -116,7 +116,7 @@ def test_preemption_snapshots_position_and_stranding_halts_on_idle():
     # Station is far away (100 units), so battery empties at t=6.0 -> stranded
     model.run_until(7.0)
     assert ev.mode == "stranded"
-    assert ev.battery == 0.0
+    assert ev.battery.value == 0.0
     assert ev.current_action is None
     stranded_pos = ev.position
 
@@ -148,17 +148,17 @@ def test_rush_hour_does_not_affect_charging_ev():
 
     model.run_until(0.5)
     assert ev.mode == "charging"
-    model.rush_hour = True
+    model.set_rush_hour(True)
     # Remaining time = 1.5 -> completes at t=2.0 regardless of rush_hour
     model.run_until(1.5)
-    assert abs(ev.battery - 90.0) < 1e-6
+    assert abs(ev.battery.value - 90.0) < 1e-6
 
     model.run_until(2.1)
     assert ev.mode == "driving"
     # Battery drained 0.1 * (4.0 * 1.5) = 0.6 after completing at t=2.0
-    assert abs(ev.battery - 99.4) < 1e-6
+    assert abs(ev.battery.value - 99.4) < 1e-6
 
-    # Edge Case 5: _low_battery re-arms after charging back to 100.0 (rush_hour drain=6.0 -> crosses 35 at 2 + 65/6 = 12.833)
+    # After charging back to 100.0, when_below re-arms (rush_hour drain=6.0 -> crosses 35 at 2 + 65/6 = 12.833)
     model.run_until(13.0)
     assert ev.mode in ("seeking", "charging")
 

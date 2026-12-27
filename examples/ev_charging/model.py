@@ -1,11 +1,10 @@
-"""Event-driven EV Charging Station model using ContinuousState and Actions."""
+"""Event-driven EV Charging Station model using ContinuousValue and Actions."""
 
 from __future__ import annotations
 
 import numpy as np
 from mesa import Model
 from mesa.datacollection import DataCollector
-from mesa.experimental.mesa_signals import Observable
 from mesa.experimental.scenarios import Scenario
 from mesa.time import Priority, Schedule
 
@@ -33,13 +32,11 @@ class EVChargingScenario(Scenario):
 
 
 class EVChargingModel(Model):
-    """EV charging network run solely via continuous states, thresholds, and actions."""
-
-    rush_hour = Observable(fallback_value=False)
+    """EV charging network run solely via ContinuousValue, thresholds, and actions."""
 
     def __init__(self, scenario: EVChargingScenario = EVChargingScenario) -> None:
         super().__init__(scenario=scenario)
-        self.rush_hour = False
+        self.rush_hour: bool = False
         self.total_wait_time: float = 0.0
         self.completed_waits: int = 0
 
@@ -139,9 +136,15 @@ class EVChargingModel(Model):
         )
         self.datacollector.collect(self)
 
+    def set_rush_hour(self, active: bool) -> None:
+        """Update rush-hour flag and recompute drain rates for active EVs."""
+        self.rush_hour = active
+        for ev in self.agents_by_type.get(EVDriver, ()):
+            ev.update_battery_rate()
+
     def start_rush_hour(self) -> None:
-        """Flip observable rush_hour flag so driving EVs recompute drain trajectories."""
-        self.rush_hour = True
+        """Enable rush-hour drain multiplier and schedule end of wave."""
+        self.set_rush_hour(True)
         self.schedule_event(
             self.end_rush_hour,
             after=self.scenario.rush_hour_duration,
@@ -150,7 +153,7 @@ class EVChargingModel(Model):
 
     def end_rush_hour(self) -> None:
         """Restore baseline driving drain rate after rush-hour wave ends."""
-        self.rush_hour = False
+        self.set_rush_hour(False)
 
     def step(self) -> None:
         """Sample states for plotting; agent dynamics run strictly on events."""

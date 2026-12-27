@@ -56,7 +56,7 @@ def plot_city(model: EVChargingModel):
                 "x": x,
                 "y": y,
                 "mode": ev.mode,
-                "battery": round(ev.battery, 1),
+                "battery": round(ev.battery.value, 1),
             }
         )
         if ev.mode == "seeking" and ev.target_station is not None:

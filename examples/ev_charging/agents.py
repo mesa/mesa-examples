@@ -8,8 +8,7 @@ from typing import TYPE_CHECKING
 
 from mesa import Agent
 from mesa.experimental.actions import Action, HasActions
-from mesa.experimental.mesa_signals import HasEmitters, Observable
-from mesa.experimental.states import ContinuousState, Threshold
+from mesa.experimental.continuous_values import ContinuousValue
 
 if TYPE_CHECKING:
     from .model import EVChargingModel
@@ -74,7 +73,7 @@ class Charge(Action):
         self.station = station
         super().__init__(
             agent,
-            duration=lambda a: max(0.0, (100.0 - a.battery) / a.charge_rate),
+            duration=lambda a: max(0.0, (100.0 - a.battery.value) / a.charge_rate),
             interruptible=False,
             start_requirements=lambda _: station.available_ports > 0,
             name="Charge",
@@ -98,7 +97,7 @@ class Charge(Action):
 
     def on_complete(self) -> None:
         """Reset battery to full, resume driving mode, and free the port."""
-        self.agent.battery = 100.0
+        self.agent.battery.value = 100.0
         self.agent.target_station = None
         self.agent.mode = "driving"
         self.station.release_ev(self.agent)
@@ -164,38 +163,8 @@ class ChargingStation(Agent):
             self.update_price()
 
 
-def _battery_rate(agent: EVDriver) -> float:
-    """Reactive continuous rate of battery change based on agent mode and rush hour."""
-    if agent.mode in ("queued", "stranded"):
-        return 0.0
-    if agent.mode == "charging":
-        return agent.charge_rate
-    multiplier = 1.5 if agent.model.rush_hour else 1.0
-    return -agent.drain_rate * multiplier
-
-
-class EVDriver(HasActions, HasEmitters, Agent):
+class EVDriver(HasActions, Agent):
     """EV agent driven by continuous battery thresholds and interruptible actions."""
-
-    mode = Observable(fallback_value="driving")
-    drain_rate = Observable(fallback_value=4.0)
-    charge_rate = Observable(fallback_value=15.0)
-    low_battery_threshold = Observable(fallback_value=35.0)
-
-    battery = ContinuousState(fallback_value=100.0, rate=_battery_rate)
-
-    _low_battery = Threshold(
-        state=battery,
-        limit=low_battery_threshold,
-        callback="seek_station",
-        direction="falling",
-    )
-    _empty_battery = Threshold(
-        state=battery,
-        limit=0.0,
-        callback="become_stranded",
-        direction="falling",
-    )
 
     def __init__(
         self,
@@ -217,14 +186,35 @@ class EVDriver(HasActions, HasEmitters, Agent):
         self.queue_weight = queue_weight
         self.target_station: ChargingStation | None = None
         self.wait_start_time: float | None = None
-
-        # Assign rate/limit observables before initializing ContinuousState so
-        # Thresholds compute accurate initial crossing times.
-        self.mode = "driving"
         self.drain_rate = float(drain_rate)
         self.charge_rate = float(charge_rate)
         self.low_battery_threshold = float(low_battery_threshold)
-        self.battery = float(battery)
+
+        self.battery = ContinuousValue(self, float(battery))
+        self.mode = "driving"  # also sets the battery's rate
+        self.battery.when_below(self.low_battery_threshold, self.seek_station)
+        self.battery.when_below(0.0, self.become_stranded)
+
+    @property
+    def mode(self) -> str:
+        """Current driver state."""
+        return self._mode
+
+    @mode.setter
+    def mode(self, mode: str) -> None:
+        self._mode = mode
+        self.update_battery_rate()
+
+    def update_battery_rate(self) -> None:
+        """Update the battery's rate for the current mode and rush-hour state."""
+        if self.mode in ("queued", "stranded"):
+            self.battery.rate = 0.0
+        elif self.mode == "charging":
+            self.battery.rate = self.charge_rate
+        else:
+            self.battery.rate = -self.drain_rate * (
+                1.5 if self.model.rush_hour else 1.0
+            )
 
     @property
     def position(self) -> tuple[float, float]:
@@ -257,16 +247,8 @@ class EVDriver(HasActions, HasEmitters, Agent):
         )
 
     def start_cruising(self) -> None:
-        """Begin cruising (or seek immediately if initialized below threshold)."""
-        if self.mode != "driving":
-            return
-        if self.battery <= 0.0:
-            self.become_stranded()
-            return
-        if self.battery <= self.low_battery_threshold:
-            self.seek_station()
-            return
-        if self.current_action is None:
+        """Begin cruising when initialized in driving mode."""
+        if self.mode == "driving" and self.current_action is None:
             self.start_action(DriveToWaypoint(self, self._random_waypoint()))
 
     def seek_station(self) -> None:
@@ -286,7 +268,7 @@ class EVDriver(HasActions, HasEmitters, Agent):
             return
         self.mode = "stranded"
         self.target_station = None
-        self.battery = 0.0
+        self.battery.value = 0.0
         if self.current_action is not None:
             self.cancel_action()
 
