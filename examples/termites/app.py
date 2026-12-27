@@ -1,5 +1,4 @@
-from mesa.visualization import SolaraViz
-from mesa.visualization.components.matplotlib_components import make_mpl_space_component
+from mesa.visualization import SolaraViz, SpaceRenderer
 from termites.model import TermiteModel
 
 wood_chip_portrayal = {
@@ -70,16 +69,19 @@ def post_process(ax):
     ax.set_yticks([])
 
 
-woodchips_space = make_mpl_space_component(
-    agent_portrayal=agent_portrayal,
-    property_layer_portrayal=wood_chip_portrayal,
-    post_process=post_process,
-    draw_grid=False,
+# The old space drawer took draw_grid=False; hide the grid lines the renderer draws instead.
+renderer = (
+    SpaceRenderer(model, backend="matplotlib")
+    .setup_structure(alpha=0)
+    .setup_agents(agent_portrayal)
+    .setup_property_layer(wood_chip_portrayal)
 )
+renderer.render()
+renderer.post_process = post_process
 
 page = SolaraViz(
     model,
-    components=[woodchips_space],
+    renderer,
     model_params=model_params,
     name="Termites Model",
 )

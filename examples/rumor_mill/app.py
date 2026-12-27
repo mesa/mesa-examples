@@ -41,7 +41,7 @@ model_params = {
         "max": 1.0,
         "step": 0.01,
     },
-    "eight_neightborhood": {
+    "eight_neighborhood": {
         "type": "Checkbox",
         "value": False,
         "label": "Use Eight Neighborhood",
@@ -56,7 +56,7 @@ rumor_model = RumorMillModel(
     height=10,
     know_rumor_ratio=0.3,
     rumor_spread_chance=0.5,
-    eight_neightborhood=False,
+    eight_neighborhood=False,
 )
 
 # Create grid renderer to visualize agents on the grid

@@ -42,18 +42,24 @@ class Server(Agent):
         super().__init__(model)
         self.service_rate = service_rate
         self.current_customer = None
-        self.busy_time = 0.0
-        self._service_started_at = None
+        self._completed_busy_time = 0.0
 
     @property
     def is_idle(self):
         return self.current_customer is None
 
+    @property
+    def busy_time(self):
+        """Time spent serving customers, including any service still in progress."""
+        if self.is_idle:
+            return self._completed_busy_time
+        elapsed = self.model.time - self.current_customer.service_start_time
+        return self._completed_busy_time + elapsed
+
     def start_service(self, customer):
         """Begin serving a customer."""
         customer.service_start_time = self.model.time
         self.current_customer = customer
-        self._service_started_at = self.model.time
 
         duration = self.model.rng.exponential(1.0 / self.service_rate)
         self.model.schedule_event(self._complete_service, after=duration)
@@ -62,13 +68,12 @@ class Server(Agent):
         """Complete service and try to pull next customer from queue."""
         customer = self.current_customer
         customer.service_end_time = self.model.time
-        self.busy_time += self.model.time - self._service_started_at
 
         self.model._record_departure(customer)
         customer.remove()
 
         # Server-centric: actively pull from queue
+        self._completed_busy_time = self.busy_time
         self.current_customer = None
-        self._service_started_at = None
         if self.model.queue:
             self.start_service(self.model.queue.popleft())

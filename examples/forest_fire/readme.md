@@ -6,7 +6,7 @@ The [forest fire model](http://en.wikipedia.org/wiki/Forest-fire_model) is a sim
 
 ## How to Run
 
-To run the model interactively, run the following command (requires Mesa 3.0+):
+To run the model interactively, run the following command (requires Mesa 4.0.0a2+):
 
  ```bash
  solara run app.py
@@ -22,11 +22,11 @@ To view and run the model analyses, use the ``Forest Fire Model`` Notebook.
 
 ### ``forest_fire/model.py``
 
-This defines the model. There is one agent class, **TreeCell**. Each TreeCell object which has (x, y) coordinates on the grid, and its condition is *Fine* by default. Every step, if the tree's condition is *On Fire*, it spreads the fire to any *Fine* trees in its [Von Neumann neighborhood](http://en.wikipedia.org/wiki/Von_Neumann_neighborhood) before changing its own condition to *Burned Out*.
+This defines the model. There is one agent class, **TreeCell**. Each TreeCell object has (x, y) coordinates on the grid, and its condition is *Fine* by default. When a tree catches fire, it schedules its own `burn` event one time unit later. In that event it ignites any *Fine* neighbors and becomes *Burned Out*.
 
-The **ForestFire** class is the model container. It is instantiated with width and height parameters which define the grid size, and density, which is the probability of any given cell having a tree in it. When a new model is instantiated, cells are randomly filled with trees with probability equal to density. All the trees in the left-hand column (x=0) are set to *On Fire*.
+The **ForestFire** class is the model container. It is instantiated with width and height parameters which define the grid size, and density, which is the probability of any given cell having a tree in it. When a new model is instantiated, cells are randomly filled with trees with probability equal to density. All the trees in the left-hand column (x=0) are ignited.
 
-Each step of the model, trees are activated in random order, spreading the fire and burning out. This continues until there are no more trees on fire -- the fire has completely burned out.
+After each tick's burn events the model collects data, and it stops once no trees are *On Fire*.
 
 
 ### ``forest_fire/server.py``

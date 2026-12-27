@@ -1,4 +1,4 @@
-from mesa.visualization import SolaraViz, make_plot_component, make_space_component
+from mesa.visualization import SolaraViz, SpaceRenderer, make_plot_component
 from mesa.visualization.components import AgentPortrayalStyle
 from pathogen_outbreak.model import PathogenModel
 
@@ -17,6 +17,8 @@ def make_agent(agent):
     )
 
 
+# Even the smallest grid must fit 300 citizens, and the smallest population
+# must allow 20 initial infections.
 model_params = {
     "compliance": {
         "type": "SliderFloat",
@@ -30,7 +32,7 @@ model_params = {
         "type": "SliderInt",
         "value": 100,
         "label": "Citizens",
-        "min": 10,
+        "min": 20,
         "max": 300,
         "step": 10,
     },
@@ -42,25 +44,29 @@ model_params = {
         "max": 20,
         "step": 1,
     },
-    "width": {"type": "SliderInt", "value": 20, "label": "Width", "min": 10, "max": 50},
+    "width": {"type": "SliderInt", "value": 20, "label": "Width", "min": 18, "max": 50},
     "height": {
         "type": "SliderInt",
         "value": 20,
         "label": "Height",
-        "min": 10,
+        "min": 18,
         "max": 50,
     },
 }
 
-model = PathogenModel(n=100, infn=5, width=25, height=25, rng=42)
+model = PathogenModel(
+    **{key: param["value"] for key, param in model_params.items()}, rng=42
+)
 
-renderer = make_space_component(make_agent)
+renderer = SpaceRenderer(model, backend="matplotlib").setup_agents(make_agent)
+renderer.render()
 
 graph_ot = make_plot_component(["healthy", "infected", "immune", "dead", "quarantine"])
 
 page = SolaraViz(
     model,
-    components=[renderer, graph_ot],
+    renderer,
+    components=[graph_ot],
     model_params=model_params,
     name="Compliance/Quarantine during Outbreak Model",
 )

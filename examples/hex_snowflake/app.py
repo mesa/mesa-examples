@@ -1,5 +1,5 @@
 from hex_snowflake.model import HexSnowflake
-from mesa.visualization import SolaraViz, make_space_component
+from mesa.visualization import SolaraViz, SpaceRenderer
 
 
 def agent_portrayal(agent):
@@ -8,9 +8,11 @@ def agent_portrayal(agent):
 
 
 model = HexSnowflake()
+renderer = SpaceRenderer(model, backend="matplotlib").setup_agents(agent_portrayal)
+renderer.render()
 
 page = SolaraViz(
     model,
-    components=[make_space_component(agent_portrayal=agent_portrayal)],
+    renderer,
     name="Hex Snowflake",
 )

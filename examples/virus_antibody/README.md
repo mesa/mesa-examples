@@ -6,6 +6,7 @@ This model is a simulation of immune reaction declined as a confrontation betwee
 **It showcases :**
 - **Usage of memory in agents** : divided into a short term memory using a deque to easily add and remove memories in case of a new virus encounter, and a long term memory (here a simple list)
 - **Agent knowledge sharing** : the antibodies are able to share short term memory)
+- **Event scheduling** for antibody recovery alongside regular agent steps
 - **Usage of weak referencing** to avoid coding errors (antibodies can store viruses in a `self.target` attribute)
 - Emergence of completely **different outcomes** with only small changes in parameters
 
@@ -27,7 +28,8 @@ For example, with a given set of fixed parameters :
    - Viruses move randomly and can duplicate or mutate.
 3. **Engagement (antibody vs virus)**: When an antibody encounters a virus:
    - If the antibody has the virus's DNA in its memory, it destroys the virus.
-   - Otherwise, the virus may defeat the antibody, causing it to lose health or become inactive temporarily.
+   - Otherwise, the antibody loses one health point and dies if its health reaches zero.
+   - A surviving antibody remembers the virus's DNA and schedules its recovery with `self.model.schedule_event(self._recover_from_ko, after=self.ko_timeout)`. It skips movement for the next 15 steps but can still share knowledge and duplicate. It can move again on the 16th step.
 4. **Duplication**: Antibodies and viruses can duplicate according to their duplication rate.
 
 
@@ -49,9 +51,10 @@ For further details, here is the full architecture of this model :
 
 ## Usage
 
-After cloning the repo and installing mesa on pip, run the application with :
+From the `examples/virus_antibody` directory, install the dependencies and start the application.
 ```bash
-    solara run app.py
+python -m pip install -r requirements.txt
+solara run app.py
 ```
 
 ## A couple more of interesting cases
