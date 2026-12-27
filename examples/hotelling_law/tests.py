@@ -22,7 +22,7 @@ def test_decreasing_price_variance():
     in line with Hotelling's law.
     """
     model = HotellingModel(
-        N_stores=5,
+        n_stores=5,
         width=20,
         height=20,
         mode="default",
@@ -44,7 +44,7 @@ def test_constant_price_variance():
     with Rules location_only without changing price
     """
     model = HotellingModel(
-        N_stores=5,
+        n_stores=5,
         width=20,
         height=20,
         mode="location_only",
