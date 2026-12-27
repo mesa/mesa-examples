@@ -4,8 +4,6 @@ import math
 
 from mesa import Agent, Model
 from mesa.experimental.actions import Action, HasActions
-from mesa.experimental.mesa_signals import HasEmitters, Observable
-from mesa.experimental.states import ContinuousState, Threshold
 
 
 class Board(Action):
@@ -39,7 +37,7 @@ class Board(Action):
         self.agent.ride(self.bus)
         self.bus.board_next()
 
-    def on_interrupt(self, progress: float) -> None:
+    def on_interrupt(self) -> None:
         """Step back onto the stop when the doors close mid-boarding."""
         self.bus.boarder = None
         self.agent.status = "waiting"
@@ -94,47 +92,27 @@ class Passenger(Agent, HasActions):
         bus.riders.add(self)
 
 
-class Bus(Agent, HasEmitters):
-    """A bus running a loop of stops, driven entirely by thresholds and events.
+class Bus(Agent):
+    """A bus running a loop of stops, moving with constant acceleration in each phase.
 
     Like the tram in Mesa's Tram Route Model, the bus accelerates to a cruise
-    speed, coasts, brakes at an analytically computed point and stops, and each
-    of those transitions is a threshold crossing. At each stop it opens its
-    doors for a fixed dwell time: riders for that stop get off, and waiting
-    passengers board one at a time through the door while there is room. When
-    the dwell time is up the bus leaves, interrupting the passenger in the door
-    and leaving everyone still waiting at the stop.
+    speed, coasts and brakes to a stop, and when it departs it schedules the
+    moments at which it starts coasting, starts braking and arrives. Its
+    position and speed are computed from the time since the last change, so
+    nothing is updated on every tick. At each stop it opens its doors for a
+    fixed dwell time: riders for that stop get off, and waiting passengers
+    board one at a time through the door while there is room. When the dwell
+    time is up the bus leaves, interrupting the passenger in the door and
+    leaving everyone still waiting at the stop.
 
     Attributes:
-        acceleration (Observable): Current acceleration, m/s^2.
-        speed (ContinuousState): Current speed, m/s.
-        position (ContinuousState): Distance travelled since the first stop, m.
-        brake_point (Observable): Position at which braking begins for the
-            current segment, m.
-        cruise_speed (Observable): Speed at which the bus stops accelerating, m/s.
+        acceleration (float): Current acceleration, m/s^2.
+        cruise_speed (float): Speed at which the bus stops accelerating, m/s.
         doors_open_at (int | None): Index of the stop the bus is serving, or
             None while it is driving.
         riders (set[Passenger]): Passengers on board.
         boarder (Passenger | None): The passenger currently in the door.
     """
-
-    acceleration = Observable(fallback_value=0.0)
-    speed = ContinuousState(fallback_value=0.0, rate=lambda a: a.acceleration)
-    position = ContinuousState(fallback_value=0.0, rate=lambda a: a.speed)
-    brake_point = Observable(fallback_value=float("inf"))
-    cruise_speed = Observable(fallback_value=12.0)
-
-    # Named so they do not collide with the "_brake_point" and "_cruise_speed"
-    # stores of the Observables they read (see the Tram Route Model).
-    _cruise_threshold = Threshold(
-        state=speed, limit=cruise_speed, callback="start_coasting", direction="rising"
-    )
-    _braking_threshold = Threshold(
-        state=position, limit=brake_point, callback="brake", direction="rising"
-    )
-    _stop_threshold = Threshold(
-        state=speed, limit=0.0, callback="arrive_at_stop", direction="falling"
-    )
 
     def __init__(
         self,
@@ -172,6 +150,7 @@ class Bus(Agent, HasEmitters):
         self.stop_spacing = stop_spacing
         self.capacity = capacity
         self.dwell_time = dwell_time
+        self.cruise_speed = cruise_speed
         self.acceleration_rate = acceleration_rate
         self.deceleration_rate = deceleration_rate
         self.stops_served = 0
@@ -179,14 +158,26 @@ class Bus(Agent, HasEmitters):
         self.riders = set()
         self.boarder = None
 
-        # The limits the thresholds read must exist before the first
-        # ContinuousState assignment, which is what binds the thresholds.
-        self.brake_point = float("inf")
-        self.cruise_speed = cruise_speed
-
+        self._position = 0.0
+        self._speed = 0.0
+        self._since = model.time
         self.acceleration = 0.0
-        self.speed = 0.0
-        self.position = 0.0
+
+    @property
+    def speed(self) -> float:
+        """Speed in metres per second at the current model time."""
+        return self._speed + self.acceleration * (self.model.time - self._since)
+
+    @property
+    def position(self) -> float:
+        """Distance travelled since the first stop, in metres, at the current model time."""
+        elapsed = self.model.time - self._since
+        return self._position + (self._speed + self.speed) * elapsed / 2
+
+    def _change_acceleration(self, acceleration: float) -> None:
+        self._position, self._speed = self.position, self.speed
+        self._since = self.model.time
+        self.acceleration = float(acceleration)
 
     @property
     def next_stop_position(self) -> float:
@@ -197,14 +188,15 @@ class Bus(Agent, HasEmitters):
         """
         return (self.stops_served + 1) * self.stop_spacing
 
-    def braking_distance(self) -> float:
-        """Distance needed to stop from this segment's peak speed.
+    def peak_speed(self) -> float:
+        """Highest speed the bus can reach before it must brake for the next stop.
 
-        On a short segment the bus cannot reach cruise speed before it must
-        brake, so the peak speed is the triangular-profile one.
+        On a long segment this is the cruise speed. On a short one the bus runs
+        out of room first and the profile is triangular: it accelerates to
+        v = sqrt(2d / (1/a + 1/b)) and brakes from there, never coasting.
 
         Returns:
-            float: The braking distance, m.
+            float: The peak speed for this segment, m/s.
         """
         distance = self.next_stop_position - self.position
         triangular = math.sqrt(
@@ -212,8 +204,7 @@ class Bus(Agent, HasEmitters):
             * distance
             / (1.0 / self.acceleration_rate + 1.0 / self.deceleration_rate)
         )
-        peak = min(self.cruise_speed, triangular)
-        return peak**2 / (2.0 * self.deceleration_rate)
+        return min(self.cruise_speed, triangular)
 
     def open_doors(self, stop: int) -> None:
         """Let riders for this stop off and start boarding.
@@ -251,21 +242,36 @@ class Bus(Agent, HasEmitters):
             passenger.times_left_behind += 1
             self.model.left_behind += 1
         self.doors_open_at = None
-        self.brake_point = self.next_stop_position - self.braking_distance()
-        self.acceleration = self.acceleration_rate
+
+        peak = self.peak_speed()
+        accelerate_for = peak / self.acceleration_rate
+        brake_for = peak / self.deceleration_rate
+        distance = self.next_stop_position - self.position
+        coast_for = distance / peak - (accelerate_for + brake_for) / 2
+
+        self._change_acceleration(self.acceleration_rate)
+        if peak == self.cruise_speed and coast_for > 0:
+            self.model.schedule_event(self.start_coasting, after=accelerate_for)
+        else:
+            coast_for = 0.0
+        self.model.schedule_event(self.brake, after=accelerate_for + coast_for)
+        self.model.schedule_event(
+            self.arrive_at_stop, after=accelerate_for + coast_for + brake_for
+        )
 
     def start_coasting(self) -> None:
-        """Stop accelerating once cruise speed is reached."""
-        self.acceleration = 0.0
+        """Hold the cruise speed."""
+        self._change_acceleration(0.0)
 
     def brake(self) -> None:
-        """Decelerate once the brake point for this segment is reached."""
-        self.brake_point = float("inf")
-        self.acceleration = -self.deceleration_rate
+        """Decelerate to a stop at the next stop."""
+        self._change_acceleration(-self.deceleration_rate)
 
     def arrive_at_stop(self) -> None:
         """Stop, serve the stop and schedule the departure."""
-        self.acceleration = 0.0
+        self._position = float(self.next_stop_position)
+        self._speed = self.acceleration = 0.0
+        self._since = self.model.time
         self.stops_served += 1
         self.open_doors(self.stops_served % self.n_stops)
         self.model.schedule_event(self.depart, after=self.dwell_time)

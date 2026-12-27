@@ -1,8 +1,8 @@
 """Bus Line Model.
 
 A bus runs a loop of stops in continuous time. Its kinematics follow Mesa's
-Tram Route Model: every change of motion is a threshold crossing, so nothing
-needs to be checked on every tick. Passengers arrive at random, board as a
+Tram Route Model: when the bus departs it schedules when it starts coasting,
+braking and arriving, so nothing needs to be checked on every tick. Passengers arrive at random, board as a
 timed, interruptible action, and are left behind when the doors close before
 they finish boarding.
 """
@@ -163,9 +163,10 @@ class BusLine(Model):
     def step(self) -> None:
         """Sample the model once per time unit for the plots.
 
-        The bus and the passengers need no per-step logic: motion is
-        extrapolated analytically, transitions fire from thresholds, and
-        boarding completes or is interrupted on the event queue.
+        The bus and the passengers need no per-step logic: position and speed
+        are computed from the time since the last change of motion, the
+        changes are scheduled events, and boarding completes or is
+        interrupted on the event queue.
         """
         self.datacollector.collect(self)
 
