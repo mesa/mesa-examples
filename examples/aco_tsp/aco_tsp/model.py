@@ -170,8 +170,9 @@ class AcoTspModel(mesa.Model):
         ant_alpha: float = 1.0,
         ant_beta: float = 5.0,
         tsp_graph: TSPGraph = TSP_GRAPH,
+        rng=None,
     ):
-        super().__init__()
+        super().__init__(rng=rng)
         self.num_agents = num_agents
         self.tsp_graph = tsp_graph
         self.num_cities = tsp_graph.num_cities

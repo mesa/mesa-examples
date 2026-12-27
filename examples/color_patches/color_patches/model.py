@@ -66,12 +66,12 @@ class ColorPatches(mesa.Model):
     represents a 2D lattice where agents live
     """
 
-    def __init__(self, width=20, height=20):
+    def __init__(self, width=20, height=20, rng=None):
         """
         Create a 2D lattice with strict borders where agents live
         The agents next state is first determined before updating the grid
         """
-        super().__init__()
+        super().__init__(rng=rng)
         self.grid = OrthogonalMooreGrid(
             (width, height), torus=False, random=self.random
         )

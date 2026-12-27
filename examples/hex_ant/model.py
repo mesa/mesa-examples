@@ -23,8 +23,9 @@ class AntForaging(mesa.Model):
         num_ants=50,
         evaporation_rate=0.05,
         diffusion_rate=0.2,
+        rng=None,
     ):
-        super().__init__()
+        super().__init__(rng=rng)
         self.evaporation_rate = evaporation_rate
         self.diffusion_rate = diffusion_rate
 

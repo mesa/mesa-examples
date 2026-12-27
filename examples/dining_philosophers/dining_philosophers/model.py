@@ -12,8 +12,9 @@ class DiningPhilosophersModel(mesa.Model):
         strategy="Naive",
         hungry_chance=0.1,
         full_chance=0.2,
+        rng=None,
     ):
-        super().__init__()
+        super().__init__(rng=rng)
 
         self.strategy = strategy
         self.hungry_chance = hungry_chance
