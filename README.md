@@ -39,6 +39,7 @@ Table of Contents
 * [Grid Space Examples](#grid-space-examples)
 * [Continuous Space Examples](#continuous-space-examples)
 * [Network Examples](#network-examples)
+* [Meta-Agent Examples](#meta-agent-examples)
 * [Visualization Examples](#visualization-examples)
 * [GIS Examples](#gis-examples)
 * [Other Examples](#other-examples)
@@ -76,12 +77,25 @@ This project is an agent-based model implemented using the Mesa framework in Pyt
 ### [Emperor's Dilemma](https://github.com/mesa/mesa-examples/tree/main/examples/emperor_dilemma)
 
 This project simulates how unpopular norms can dominate a society even when the vast majority of individuals privately reject them. It demonstrates the "illusion of consensus" where agents, driven by a fear of appearing disloyal, not only comply with a rule they hate but also aggressively enforce it on their neighbors. This phenomenon creates a "trap" of False Enforcement, where the loudest defenders of a norm are often its secret opponents.
+
 ### [Humanitarian Aid Distribution Model](https://github.com/mesa/mesa-examples/tree/main/examples/humanitarian_aid_distribution)
 
 This model simulates a humanitarian aid distribution scenario using a needs-based behavioral architecture. Beneficiaries have dynamic needs (water, food) and trucks distribute aid using a hybrid triage system.
+
 ### [Rumor Mill Model](https://github.com/mesa/mesa-examples/tree/main/examples/rumor_mill)
 
 A simple agent-based simulation showing how rumors spread through a population based on the spread chance and initial knowing percentage, implemented with the Mesa framework and adapted from NetLogo [Rumor mill](https://www.netlogoweb.org/launch#https://www.netlogoweb.org/assets/modelslib/Sample%20Models/Social%20Science/Rumor%20Mill.nlogox).
+
+### [Axelrod Culture Model](https://github.com/mesa/mesa-examples/tree/main/examples/axelrod_culture)
+
+An implementation of Axelrod's model of cultural dissemination. Agents on a grid hold multi-feature cultural profiles and interact with neighbors based on cultural similarity, producing emergent cultural regions. Demonstrates how local convergence and global polarization can coexist.
+
+### [Pathogen Outbreak Model](https://github.com/mesa/mesa-examples/tree/main/examples/pathogen_outbreak)
+
+A fast-spreading pathogen outbreak model with no exposed/latency period
+inspired loosely from the game Plague Inc, though the goal here is containment rather than world domination. The model simulates how quarantine
+compliance rates at the population level affect outbreak dynamics,
+analyzing changes in infection, death and immunity rates.
 
 
 ## Continuous Space Examples
@@ -102,6 +116,16 @@ This is based on Dorigo's Ant System "Swarm Intelligence" algorithm for generati
 
 A classic synchronization problem demonstrating resource contention, deadlock, and starvation on a network graph.
 
+
+## Meta-Agent Examples
+
+### [Pseudo-Warehouse Model](https://github.com/mesa/mesa-examples/tree/main/examples/warehouse)
+
+A 3D warehouse simulation demonstrating deliberate meta-agent composition with Mesa's `MetaAgents` API. Each warehouse robot is assembled as a meta-agent from specialized routing, sensing, and worker sub-agents (`RouteAgent`, `SensorAgent`, and `WorkerAgent`) to retrieve inventory items and deliver them to loading docks.
+
+### [Endogenous Firm Formation Model](https://github.com/mesa/mesa-examples/tree/main/examples/emergent_firms)
+
+An implementation of Axtell's (1999) endogenous firm formation model showcasing emergent meta-agents. Boundedly-rational workers interact over a social network to form, join, and dissolve `Firm` meta-agents under increasing returns to scale and free-rider incentives, reproducing power-law firm size and output distributions alongside an interactive Rank Clock dashboard.
 
 
 ## Visualization Examples
@@ -141,3 +165,7 @@ This folder contains an implementation of El Farol restaurant model. Agents (res
 ### [Schelling Model with Caching and Replay](https://github.com/mesa/mesa-examples/tree/main/examples/caching_and_replay)
 
 This example applies caching on the Mesa [Schelling](https://github.com/mesa/mesa-examples/tree/main/examples/schelling) example. It enables a simulation run to be "cached" or in other words recorded. The recorded simulation run is persisted on the local file system and can be replayed at any later point.
+
+### [Continuous Double Auction (ZI-C) Market Model](https://github.com/mesa/mesa-examples/tree/main/examples/zi_double_auction)
+
+A continuous double-auction market with zero-intelligence traders. Buyers and sellers each have a private reservation price or cost, and submit randomized, budget-constrained bids and asks as they arrive asynchronously through Mesa's event-driven scheduler. The order book matches on price-time priority and clears at the midpoint price, converging naturally toward the market's theoretical equilibrium.

@@ -1,5 +1,4 @@
 import math
-import random
 
 import numpy as np
 from mesa.discrete_space import CellAgent
@@ -223,7 +222,7 @@ class ConsumerAgent(CellAgent):
                 min_score_stores.append(store)
 
         # Randomly choose one of the best stores
-        return random.choice(min_score_stores) if min_score_stores else None
+        return self.random.choice(min_score_stores) if min_score_stores else None
 
     @staticmethod
     def euclidean_distance(pos1, pos2):

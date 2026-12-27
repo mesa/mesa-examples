@@ -27,8 +27,10 @@ class CellularAgent(ContinuousSpaceAgent):
 
 
 class AntibodyAgent(CellularAgent):
-    """An Antibody agent. They move randomly until they see a virus, go fight it.
-    If they lose, stay KO for a bit, lose health and back to random moving.
+    """An antibody that pursues viruses and shares their DNA with nearby antibodies.
+
+    After surviving a knockout, it can still communicate and duplicate.
+    A scheduled recovery lets it move again after skipping ko_timeout activations.
     """
 
     speed = 1.5
@@ -45,10 +47,9 @@ class AntibodyAgent(CellularAgent):
         initial_position=(0, 0),
         direction=(1, 1),
     ):
-        super().__init__(model=model, space=space)
+        super().__init__(model=model, space=space, position=initial_position)
 
         # Movement & characteristics
-        self.position = initial_position
         self.direction = np.array(direction, dtype=float)
         self.duplication_rate = duplication_rate
 
@@ -58,10 +59,9 @@ class AntibodyAgent(CellularAgent):
 
         # Target & KO state
         self.target = None  # will hold a weakref.ref or None
-        self.ko_steps_left = 0
 
     def step(self):
-        nearby_agents, _ = self.space.get_agents_in_radius(
+        nearby_agents, distances = self.space.get_agents_in_radius(
             self.position, self.sight_range
         )
         nearby_viruses = [a for a in nearby_agents if isinstance(a, VirusAgent)]
@@ -72,8 +72,10 @@ class AntibodyAgent(CellularAgent):
         ]
 
         # Acquire a virus target if we don't already have one
+        # get_agents_in_radius does not sort by distance, so look for the closest
         if self.target is None and nearby_viruses:
-            closest = nearby_viruses[0]
+            distance = dict(zip(nearby_agents, distances))
+            closest = min(nearby_viruses, key=distance.get)
             self.target = weakref.ref(closest)
 
         # Communicate and maybe duplicate
@@ -106,8 +108,6 @@ class AntibodyAgent(CellularAgent):
         clone.st_memory = deque(maxlen=self.memory_capacity)
         clone.st_memory.extend([item for item in self.st_memory if item])
         clone.lt_memory = [item for item in self.lt_memory if item]
-        clone.target = None
-        clone.ko_steps_left = 0
 
     def move(self):
         # Dereference weakref if needed
@@ -119,11 +119,9 @@ class AntibodyAgent(CellularAgent):
 
         new_pos = None
 
-        # KO state: target refers back to self
+        # KO state: target refers back to self until scheduled recovery
         if target is self:
-            self.ko_steps_left -= 1
-            if self.ko_steps_left <= 0:
-                self.target = None
+            return
 
         # Random walk if no target
         elif target is None:
@@ -156,13 +154,18 @@ class AntibodyAgent(CellularAgent):
             self.health -= 1
             if self.health <= 0:
                 self.remove()
+                return "ko"
 
             self.st_memory.append(dna)
             self.lt_memory.append(dna)
-            self.ko_steps_left = self.ko_timeout
             # mark KO state by weak-ref back to self
             self.target = weakref.ref(self)
+            self.model.schedule_event(self._recover_from_ko, after=self.ko_timeout)
             return "ko"
+
+    def _recover_from_ko(self):
+        """Clear the KO state when the scheduled timeout expires."""
+        self.target = None
 
 
 class VirusAgent(CellularAgent):
@@ -179,9 +182,8 @@ class VirusAgent(CellularAgent):
         position=(0, 0),
         dna=None,
     ):
-        super().__init__(model=model, space=space)
+        super().__init__(model=model, space=space, position=position)
 
-        self.position = position
         self.mutation_rate = mutation_rate
         self.duplication_rate = duplication_rate
         self.direction = np.array((1, 1), dtype=float)
@@ -205,6 +207,8 @@ class VirusAgent(CellularAgent):
     def generate_dna(self, dna=None):
         if dna is None:
             return [self.random.randint(0, 9) for _ in range(3)]
+        # Work on a copy, so a parent keeps its own genome when it spawns a child.
+        dna = list(dna)
         idx = self.random.randint(0, 2)
         chance = self.random.random()
         if chance < self.mutation_rate / 2:
