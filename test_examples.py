@@ -231,10 +231,13 @@ def test_bucket_brigade_rejects_invalid_parameters(parameters, message):
         bucket_brigade.BucketBrigade(scenario)
 
 
-def test_bucket_brigade_path_includes_waiting():
+@pytest.mark.parametrize(("speeds", "n_stations"), [((3, 2, 1), 40), ((1, 2, 3), 3)])
+def test_bucket_brigade_path_includes_waiting(speeds, n_stations):
     """Between two points of a path, a worker should work at full speed or wait."""
     bucket_brigade = importlib.import_module("examples.bucket_brigade.model")
-    scenario = bucket_brigade.BucketBrigadeScenario(speeds=(3, 2, 1))
+    scenario = bucket_brigade.BucketBrigadeScenario(
+        speeds=speeds, n_stations=n_stations
+    )
     model = bucket_brigade.BucketBrigade(scenario)
     model.run_until(200)
 
