@@ -14,7 +14,7 @@ class BarCustomer(mesa.Agent):
         self.memory_size = memory_size
         self.crowd_threshold = crowd_threshold
         self.utility = 0
-        self.update_strategies()
+        self._select_best_strategy()
 
     def update_attendance(self):
         prediction = self.predict_attendance(
@@ -26,8 +26,8 @@ class BarCustomer(mesa.Agent):
         else:
             self.attend = False
 
-    def update_strategies(self):
-        # Pick the best strategy based on new history window
+    def _select_best_strategy(self):
+        # Pick the best strategy based on the current history window
         best_score = float("inf")
         for strategy in self.strategies:
             score = 0
@@ -40,6 +40,9 @@ class BarCustomer(mesa.Agent):
             if score <= best_score:
                 best_score = score
                 self.best_strategy = strategy
+
+    def update_strategies(self):
+        self._select_best_strategy()
         should_attend = self.model.history[-1] <= self.crowd_threshold
         if should_attend != self.attend:
             self.utility -= 1
