@@ -1,14 +1,29 @@
 """Bank Reserves batch runner using Mesa's experimental scenarios API.
 
-Each row in BankReservesModel_Data.csv represents step-level model metrics
-rather than individual agent wealth records.
+Each row in ``BankReservesModel_Data.csv`` represents step-level model metrics
+for a single ``(scenario, replication)`` run (including the initial step 0),
+rather than individual agent wealth records. Columns include:
+
+- ``RunId``: Sequential index for each succeeded run.
+- ``iteration``: Replication identifier (``run_key.replication_id``).
+- ``Step``: Simulation step from the DataCollector index.
+- Model metric columns reported by ``BankReservesModel.datacollector``.
+- Sweep parameter columns (``init_people``, ``rich_threshold``,
+  ``reserve_percent``).
 """
 
 import itertools
+from typing import Any
 
 import pandas as pd
 from bank_reserves.model import BankReservesModel
 from mesa.experimental.scenarios import RunConfiguration, Scenario, run_scenarios
+
+DEFAULT_PARAMS: dict[str, list[Any]] = {
+    "init_people": [25, 100],
+    "rich_threshold": [5, 10],
+    "reserve_percent": [5],
+}
 
 
 class BankReservesRunConfig(RunConfiguration):
@@ -33,19 +48,21 @@ class BankReservesRunConfig(RunConfiguration):
         return {"model_vars": model.datacollector.get_model_vars_dataframe()}
 
 
-def main() -> None:
-    br_params = {
-        "init_people": [25, 100],
-        "rich_threshold": [5, 10],
-        "reserve_percent": [5],
-    }
-    iterations = 1
-    max_steps = 100
+def run_batch(
+    br_params: dict[str, list[Any]] | None = None,
+    iterations: int = 1,
+    max_steps: int = 100,
+) -> pd.DataFrame:
+    """Run a parameter sweep and return combined step-level model metrics.
 
-    keys = list(br_params.keys())
+    Raises:
+        RuntimeError: If any scenario run fails or is aborted.
+    """
+    params = DEFAULT_PARAMS if br_params is None else br_params
+    keys = list(params.keys())
     rows = [
         dict(zip(keys, values))
-        for values in itertools.product(*(br_params[k] for k in keys))
+        for values in itertools.product(*(params[k] for k in keys))
     ]
     param_df = pd.DataFrame(rows)
 
@@ -53,32 +70,41 @@ def main() -> None:
     config = BankReservesRunConfig(max_steps=max_steps)
     store = run_scenarios(scenarios, config=config)
 
+    failed = store.failed()
+    aborted = store.aborted()
+    if failed or aborted:
+        details = []
+        for run_key, record in (*failed.items(), *aborted.items()):
+            if record.failure is not None:
+                details.append(
+                    f"{run_key}: {record.failure.exception_type}: "
+                    f"{record.failure.message}"
+                )
+            else:
+                details.append(f"{run_key}: {record.status.value}")
+        raise RuntimeError(
+            f"Batch run incomplete ({len(failed)} failed, "
+            f"{len(aborted)} aborted): " + "; ".join(details)
+        )
+
     frames: list[pd.DataFrame] = []
     for run_id, (run_key, record) in enumerate(store.succeeded().items()):
-        outputs = store.retrieve_output(run_key)
-        if isinstance(outputs, dict):
-            frame = next(
-                (v for v in outputs.values() if isinstance(v, pd.DataFrame)),
-                pd.DataFrame(),
-            )
-        else:
-            frame = pd.DataFrame(outputs)
-
+        frame = store.retrieve_output(run_key)["model_vars"]
         if frame.empty:
             continue
 
-        df = (
-            frame.reset_index(names="Step")
-            if "Step" not in frame.columns
-            else frame.copy()
-        )
+        df = frame.reset_index(names="Step")
         df.insert(0, "RunId", run_id)
-        df.insert(1, "iteration", getattr(record, "replication_id", 0))
+        df.insert(1, "iteration", run_key.replication_id)
         for k in keys:
-            df[k] = getattr(record, k, None)
+            df[k] = getattr(record.scenario, k)
         frames.append(df)
 
-    br_df = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+
+
+def main() -> None:
+    br_df = run_batch()
     br_df.to_csv("BankReservesModel_Data.csv", index=False)
 
 
