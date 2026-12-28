@@ -1,10 +1,11 @@
 from hex_snowflake.model import HexSnowflake
 from mesa.visualization import SolaraViz, SpaceRenderer
+from mesa.visualization.components import AgentPortrayalStyle
 
 
 def agent_portrayal(agent):
     """Portrayal for the Cell agents: black when alive, white when dead."""
-    return {"color": "black" if agent.is_alive else "white"}
+    return AgentPortrayalStyle(color="black" if agent.is_alive else "white")
 
 
 model = HexSnowflake()
