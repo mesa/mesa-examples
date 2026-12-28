@@ -154,7 +154,7 @@ def test_hex_ant_walks_randomly_on_flat_ground():
     moves = [0] * 6
     for _ in range(100):
         before = {ant: ant.cell for ant in model.agents}
-        model.step()
+        model.run_for(1)
         for ant, cell in before.items():
             moves[list(cell.neighborhood).index(ant.cell)] += 1
 
