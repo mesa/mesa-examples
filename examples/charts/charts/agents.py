@@ -67,16 +67,11 @@ class Person(CellAgent):
         bank can loan them any money
         """
         if self.savings > 0 or self.wallet > 0 or self.bank.bank_to_loan > 0:
-            # create list of people at my location (includes self)
-            my_cell = [a for a in self.cell.agents if a != self]
-            # check if other people are at my location
-            if len(my_cell) > 1:
-                # set customer to self for while loop condition
-                customer = self
-                while customer == self:
-                    # select a random person from the people at my location
-                    # to trade with
-                    customer = self.random.choice(my_cell)
+            # list other people at the same location (excluding self)
+            other_people = [a for a in self.cell.agents if a is not self]
+            if other_people:
+                # select a random person at my location to trade with
+                customer = self.random.choice(other_people)
                 # 50% chance of trading with customer
                 if self.random.randint(0, 1) == 0:
                     # 50% chance of trading $5
