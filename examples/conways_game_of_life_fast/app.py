@@ -46,7 +46,11 @@ model_params = {
     },
 }
 
-gol = GameOfLifeModel()
+gol = GameOfLifeModel(
+    width=model_params["width"]["value"],
+    height=model_params["height"]["value"],
+    alive_fraction=model_params["alive_fraction"]["value"],
+)
 
 renderer = SpaceRenderer(gol, backend="matplotlib").setup_propertylayer(
     propertylayer_portrayal
