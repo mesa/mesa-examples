@@ -146,6 +146,7 @@ class Worker(HasActions, Agent):
             self.takeovers.append(self.position)
             self.behind.get_next_item()
 
+        self.record_position()  # the worker may have to wait before proceeding
         self.proceed()
 
     def stop_working(self) -> None:
