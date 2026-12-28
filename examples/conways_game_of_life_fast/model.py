@@ -57,5 +57,3 @@ class GameOfLifeModel(Model):
         self.alive_count = int(np.sum(self.cell_layer.data))
         self.alive_fraction = self.alive_count / self.cells
         self.datacollector.collect(self)
-
-        
