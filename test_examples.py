@@ -163,7 +163,14 @@ def test_humanitarian_aid_metabolism_slowdown_is_temporary():
     assert beneficiary.water_decay == pytest.approx(base_water * 0.8)
     assert beneficiary.food_decay == pytest.approx(base_food * 0.8)
 
-    truck.remove()  # No further deliveries restart the timer
-    model.run_for(truck.METABOLISM_SLOWDOWN_STEPS + 1)
+    truck.remove()  # The truck is gone, so the restart is applied directly
+    model.run_for(5)
+    # Repeated aid restarts the timer
+    beneficiary.slow_metabolism(truck.METABOLISM_SLOWDOWN_STEPS)
+    model.run_for(6)  # Past the original restore step, which was cancelled
+    assert beneficiary.water_decay == pytest.approx(base_water * 0.8)
+    assert beneficiary.food_decay == pytest.approx(base_food * 0.8)
+
+    model.run_for(5)
     assert beneficiary.water_decay == base_water
     assert beneficiary.food_decay == base_food
