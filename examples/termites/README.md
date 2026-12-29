@@ -15,7 +15,11 @@ Over time, these simple interactions lead to the formation of wood chip piles, i
 
 ## Installation
 
-Make sure that you have installed the `latest` version of mesa.
+This example needs Mesa 4:
+
+```bash
+pip install "mesa[rec]>=4.0.0a3"
+```
 
 ## Usage
 
@@ -33,7 +37,7 @@ solara run app.py
 ### Environment
 
 - **Grid:** A two-dimensional toroidal grid where termites interact with the wood chips. The toroidal nature means agents exiting one edge re-enter from the opposite edge.
-- **PropertyLayer:** A data structure overlaying the grid, storing the presence of wood chips at each cell.
+- **Property layer:** A NumPy array of the grid that stores which cells have a wood chip.
 
 ### Agent Behaviors
 

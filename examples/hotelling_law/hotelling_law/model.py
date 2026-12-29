@@ -1,5 +1,3 @@
-import random
-
 import numpy as np
 from mesa import Model
 from mesa.datacollection import DataCollector
@@ -186,7 +184,9 @@ class HotellingModel(Model):
         mobile_agents_assigned = 0
 
         for _ in range(self.num_agents):
-            strategy = random.choices(["Budget", "Premium"], weights=[70, 30], k=1)[0]
+            strategy = self.random.choices(
+                ["Budget", "Premium"], weights=[70, 30], k=1
+            )[0]
             can_move = mobile_agents_assigned < num_mobile_agents
             if can_move:
                 mobile_agents_assigned += 1
@@ -229,8 +229,7 @@ class HotellingModel(Model):
     # Utility method to run the model for a specified number of steps.
     def run_model(self, step_count=200):
         """Run the model for a certain number of steps."""
-        for _ in range(step_count):
-            self.step()
+        self.run_for(step_count)
 
     # Method to export collected data to CSV files for further analysis.
     def export_data(self):

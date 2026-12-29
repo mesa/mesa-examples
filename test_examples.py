@@ -36,6 +36,19 @@ def get_models(directory):
     return models
 
 
+def test_aco_tsp_tours_visit_every_city_once():
+    """Every tour should be complete, also after the first step."""
+    aco_tsp = importlib.import_module("examples.aco_tsp.aco_tsp.model")
+    model = aco_tsp.AcoTspModel(num_agents=5)
+    for _ in range(3):
+        model.run_for(1)
+        for ant in model.agents:
+            tour = ant.tsp_solution
+            assert sorted(tour) == sorted(model.grid.G.nodes)
+            length = sum(model.grid.G[a][b]["distance"] for a, b in zip(tour, tour[1:]))
+            assert ant.tsp_distance == pytest.approx(length)
+
+
 @pytest.mark.parametrize("model_class", get_models("examples"))
 def test_model_steps(model_class):
     if isinstance(model_class, Exception):
@@ -44,6 +57,18 @@ def test_model_steps(model_class):
     model = model_class()  # Assume no arguments are needed
     model.run_for(10)
     assert model.time == 10.0
+
+
+def test_aco_tsp_stops_at_max_steps():
+    """The ants should count their steps and stop after max_steps."""
+    aco_tsp = importlib.import_module("examples.aco_tsp.aco_tsp.model")
+    model = aco_tsp.AcoTspModel(num_agents=2, max_steps=3)
+    model.run_for(10)
+
+    data = model.datacollector.get_model_vars_dataframe()
+    assert data["num_steps"].tolist() == [0, 1, 2, 3]
+    assert model.time == 3
+    assert model.stopped
 
 
 def test_hotelling_store_reporters():
@@ -93,3 +118,27 @@ def test_server_utilization_includes_unfinished_service():
     assert model.server_utilization == 5 / 6
     model.run_until(5)
     assert model.server_utilization == 6 / 10
+
+
+@pytest.mark.parametrize(
+    ("mode", "consumer_preferences"),
+    [
+        ("default", "default"),
+        ("moving_only", "price"),
+    ],
+)
+def test_hotelling_reproducibility(mode, consumer_preferences):
+    """Models with the same seed should produce identical trajectories."""
+    hotelling = importlib.import_module("examples.hotelling_law.hotelling_law.model")
+    m1 = hotelling.HotellingModel(
+        mode=mode, consumer_preferences=consumer_preferences, rng=42
+    )
+    m2 = hotelling.HotellingModel(
+        mode=mode, consumer_preferences=consumer_preferences, rng=42
+    )
+    m1.run_for(10)
+    m2.run_for(10)
+
+    df1 = m1.datacollector.get_model_vars_dataframe()
+    df2 = m2.datacollector.get_model_vars_dataframe()
+    assert df1.equals(df2)
