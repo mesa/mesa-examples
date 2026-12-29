@@ -18,7 +18,9 @@ def _load_agents_module(example: str):
     return Bank, Person
 
 
-def _make_person(Bank, Person, *, deposits=100, reserve_percent=50, savings=60, wallet=-20):
+def _make_person(
+    Bank, Person, *, deposits=100, reserve_percent=50, savings=60, wallet=-20
+):
     from mesa import Model
 
     model = Model(rng=42)
@@ -43,7 +45,9 @@ def example_uses_moore(person_cls):
 @pytest.mark.parametrize("example", ["bank_reserves", "charts"])
 def test_withdraw_refreshes_bank_lending_capacity(example):
     Bank, Person = _load_agents_module(example)
-    bank, person = _make_person(Bank, Person, deposits=100, reserve_percent=50, savings=60, wallet=-20)
+    bank, person = _make_person(
+        Bank, Person, deposits=100, reserve_percent=50, savings=60, wallet=-20
+    )
     assert bank.bank_to_loan == 50
 
     person.withdraw_from_savings(60)
@@ -55,7 +59,9 @@ def test_withdraw_refreshes_bank_lending_capacity(example):
 @pytest.mark.parametrize("example", ["bank_reserves", "charts"])
 def test_invalid_loans_do_not_modify_state(example):
     Bank, Person = _load_agents_module(example)
-    bank, person = _make_person(Bank, Person, deposits=100, reserve_percent=50, savings=0, wallet=-20)
+    bank, person = _make_person(
+        Bank, Person, deposits=100, reserve_percent=50, savings=0, wallet=-20
+    )
 
     for bad in (0, -5, math.nan, math.inf, -math.inf, 51):
         person.take_out_loan(bad)
