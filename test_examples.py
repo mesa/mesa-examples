@@ -142,3 +142,28 @@ def test_hotelling_reproducibility(mode, consumer_preferences):
     df1 = m1.datacollector.get_model_vars_dataframe()
     df2 = m2.datacollector.get_model_vars_dataframe()
     assert df1.equals(df2)
+
+
+def test_humanitarian_aid_metabolism_slowdown_is_temporary():
+    """Aid cuts decay to 80% of the base rate, without compounding, for a while."""
+    agents = importlib.import_module(
+        "examples.humanitarian_aid_distribution.humanitarian_aid_distribution.agents"
+    )
+    model_module = importlib.import_module(
+        "examples.humanitarian_aid_distribution.humanitarian_aid_distribution.model"
+    )
+    model = model_module.HumanitarianModel(num_beneficiaries=1, num_trucks=1, rng=42)
+    beneficiary = model.agents_by_type[agents.Beneficiary][0]
+    truck = model.agents_by_type[agents.Truck][0]
+    base_water, base_food = 2, 1
+
+    for _ in range(5):
+        beneficiary.water_urgency = beneficiary.food_urgency = 50
+        truck.distribute_aid(beneficiary)
+    assert beneficiary.water_decay == pytest.approx(base_water * 0.8)
+    assert beneficiary.food_decay == pytest.approx(base_food * 0.8)
+
+    truck.remove()  # No further deliveries restart the timer
+    model.run_for(truck.METABOLISM_SLOWDOWN_STEPS + 1)
+    assert beneficiary.water_decay == base_water
+    assert beneficiary.food_decay == base_food
