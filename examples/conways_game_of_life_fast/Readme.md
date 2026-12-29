@@ -20,9 +20,15 @@ The model is benchmarked in [https://github.com/mesa/mesa/pull/1898#issuecomment
 
 ### Getting Started
 #### Prerequisites
-- Python 3.10 or higher
-- Mesa 3.4 or higher
+- Python 3.12 or higher
+- Mesa 3.4 or higher (below 4.0)
 - NumPy and SciPy
+
+Install the dependencies with:
+
+```bash
+pip install "mesa[rec]>=3.4,<4" scipy
+```
 
 #### Running the Model
 To run the model, open a new file or notebook and add:
