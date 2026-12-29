@@ -77,4 +77,7 @@ class PathogenModel(Model):
 
         self.agents.shuffle_do("step")
         self.infected_count = c_infected(self)
+        if self.infected_count == 0:
+            self.quarantine_status = False
+            self.stop()
         self.datacollector.collect(self)
