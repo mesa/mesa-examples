@@ -29,6 +29,7 @@ def test_decreasing_price_variance():
         consumer_preferences="default",
         environment_type="grid",
         mobility_rate=80,
+        rng=42,
     )
     model.run_model(step_count=50)
 
@@ -51,6 +52,7 @@ def test_constant_price_variance():
         consumer_preferences="default",
         environment_type="grid",
         mobility_rate=80,
+        rng=42,
     )
     model.run_model(step_count=50)
 
