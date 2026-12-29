@@ -74,7 +74,7 @@ def test_geo_schelling_stops_when_full(monkeypatch, density, minority_pc):
     unhappy = sum(_is_unhappy(model, a) for a in model.agents)
     assert (unhappy > 0) == (minority_pc > 0)
 
-    model.step()
+    model.run_for(1)
 
     assert not model.running
     assert [a.atype for a in model.agents] == initial_types
@@ -94,7 +94,7 @@ def test_geo_schelling_with_vacancies_stops_only_when_all_agents_are_happy():
     n_occupied = sum(a.atype is not None for a in model.agents)
 
     for _ in range(200):
-        model.step()
+        model.run_for(1)
         assert len(model.agents) == n_regions
         occupied = [a for a in model.agents if a.atype is not None]
         assert len(occupied) == n_occupied
