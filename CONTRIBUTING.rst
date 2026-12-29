@@ -43,6 +43,13 @@ discuss via `Matrix`_ OR via `an issue`_.
 .. _`Tim Pope's guideline` : https://tbaggery.com/2008/04/19/a-note-about-git-commit-messages.html
 
 
+Mesa versions and broken examples
+---------------------------------
+
+Examples on ``main`` must run with the latest Mesa development version. Target ``mesa-3.x`` for fixes to Mesa 3 examples.
+
+If an example stays broken for two minor releases after an issue is opened, maintainers may remove it from ``main``. It stays available in the Git history.
+
 Testing and Code Standards
 --------
 
