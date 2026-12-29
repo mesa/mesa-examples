@@ -81,10 +81,7 @@ class StoreAgent(CellAgent):
 
         # Calculate the current and average market share
         current_market_share = self.market_share
-        all_market_shares = [
-            store.market_share for store in self.model.agents_by_type[StoreAgent]
-        ]
-        average_market_share = np.mean(all_market_shares) if all_market_shares else 0
+        average_market_share = self.model.compute_average_market_share()
 
         # Calculate the market share change
         market_share_change = (
