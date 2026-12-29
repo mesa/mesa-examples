@@ -1,17 +1,17 @@
 """Elevator Bank model.
 
 A bank of elevator cars serves hall calls in a building, in continuous time.
-Each car's height and velocity are chained continuous states and every
-transition of a trip -- reaching cruise speed, starting to brake, coming to
-rest -- is a Threshold crossing solved analytically and scheduled once. Hall
-calls arrive as events; when a call lands on a floor ahead of a moving car,
-the dispatcher rewrites that car's reactive brake point and the car stops
-there without any per-tick polling.
+Each phase of a car's trip has a constant acceleration, so its height and
+velocity are computed in closed form, and every transition of a trip (reaching
+cruise speed, starting to brake, coming to rest) is scheduled as an event. Hall
+calls arrive as events too; when a call lands on a floor ahead of a cruising
+car, the dispatcher moves that car's brake event and the car stops there
+without any per tick polling.
 """
 
 from mesa import Model
 from mesa.datacollection import DataCollector
-from mesa.experimental.data_collection import DataRecorder
+from mesa.experimental.data_collection import Recorder
 from mesa.experimental.scenarios import Scenario
 
 try:
@@ -83,10 +83,11 @@ class ElevatorBank(Model):
             for i in range(n_cars)
         ]
 
-        self.recorder = DataRecorder(self)
-        self.data_registry.track_agents(
+        self.recorder = Recorder(self)
+        car_state = self.states.track_agents(
             self.agents, "car_data", ["height", "velocity", "acceleration"]
-        ).record(self.recorder)
+        )
+        self.car_data = self.recorder.record(car_state)
 
         # The DataCollector is kept alongside only to feed the plots in app.py.
         self.datacollector = DataCollector(
@@ -121,8 +122,8 @@ class ElevatorBank(Model):
 
         A car already heading for that floor answers it on arrival. A moving car
         that passes the floor and can still stop there is re-targeted: that only
-        rewrites its ``brake_point`` and the braking threshold re-solves itself;
-        its previous target stays in ``waiting`` and is picked up afterwards.
+        moves its brake event, and its previous target stays in ``waiting`` to
+        be picked up afterwards.
         Otherwise the nearest idle car departs. If every car is busy the call
         simply waits in the queue.
         """
@@ -164,7 +165,7 @@ class ElevatorBank(Model):
         """Sample the model once per time unit for the plots.
 
         Nothing here drives the cars: their trips run entirely off the
-        thresholds and the event queue, and deleting this method changes no
+        event queue, and deleting this method changes no
         timing.
         """
         self.datacollector.collect(self)
@@ -179,4 +180,4 @@ if __name__ == "__main__":
         print(f"Mean wait: {sum(model.wait_times) / len(model.wait_times):.1f} s")
     for i, car in enumerate(model.cars):
         print(f"Car {i}: floor {car.floor:.2f}, served {car.served} calls")
-    print(model.recorder.get_table_dataframe("car_data").tail(6).to_string())
+    print(model.car_data.to_pandas().tail(6).to_string())

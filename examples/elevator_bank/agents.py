@@ -3,10 +3,6 @@
 import math
 
 from mesa import Agent, Model
-from mesa.experimental.mesa_signals import HasEmitters, Observable
-from mesa.experimental.states import ContinuousState, Threshold
-
-INF = float("inf")
 
 
 class Call:
@@ -23,62 +19,20 @@ class Call:
         self.placed_at = placed_at
 
 
-class ElevatorCar(Agent, HasEmitters):
+class ElevatorCar(Agent):
     """One car in the bank.
 
-    The car's kinematics are two chained continuous states, as in the tram
-    example: ``height' = velocity`` and ``velocity' = acceleration``. Every
-    transition in a trip is a Threshold crossing, and the limits those
-    thresholds watch are Observables, so re-targeting a moving car is only a
-    matter of rewriting ``brake_point``: the braking threshold re-solves for the
-    new crossing time on its own.
+    As in the tram example, each phase of a trip has a constant acceleration,
+    so ``height`` and ``velocity`` are computed in closed form from the state at
+    the last change, and the next phase is scheduled as an event. Re-targeting
+    a cruising car only moves its brake event.
 
     Attributes:
-        acceleration (Observable): Signed acceleration, m/s^2. Positive is up.
-        velocity (ContinuousState): Signed speed, m/s. Positive is up.
-        height (ContinuousState): Height above the ground floor, m.
-        brake_point (Observable): Height at which braking for the current
-            target begins. +inf or -inf disarms the braking threshold.
-        cruise_up, cruise_down (Observable): Speed limits that arm the coasting
-            thresholds for the current travel direction only.
-        stop_up, stop_down (Observable): The velocity (0.0) at which the arrival
-            thresholds fire, armed for the current travel direction only and
-            disarmed with -inf / +inf otherwise.
+        acceleration (float): Signed acceleration, m/s^2. Positive is up.
+        target_floor (int | None): Floor the car is heading for, if any.
+        doors_open (bool): Whether the car is standing with its doors open.
+        served (int): Number of calls answered so far.
     """
-
-    acceleration = Observable(fallback_value=0.0)
-    velocity = ContinuousState(fallback_value=0.0, rate=lambda a: a.acceleration)
-    height = ContinuousState(fallback_value=0.0, rate=lambda a: a.velocity)
-    brake_point = Observable(fallback_value=INF)
-    cruise_up = Observable(fallback_value=INF)
-    cruise_down = Observable(fallback_value=-INF)
-    stop_up = Observable(fallback_value=-INF)
-    stop_down = Observable(fallback_value=INF)
-
-    # Travelling up: velocity rises to the cruise speed, height rises to the
-    # brake point, velocity falls back to zero. Travelling down the same three
-    # crossings happen with the signs flipped, so each direction has its own
-    # pair of speed thresholds and the brake threshold watches both ways.
-    # Threshold names must not collide with the private store of an Observable
-    # they read (see the tram example), hence the `_threshold` suffix.
-    _cruise_up_threshold = Threshold(
-        state=velocity, limit=cruise_up, callback="start_coasting", direction="rising"
-    )
-    _cruise_down_threshold = Threshold(
-        state=velocity,
-        limit=cruise_down,
-        callback="start_coasting",
-        direction="falling",
-    )
-    _brake_threshold = Threshold(
-        state=height, limit=brake_point, callback="brake", direction="crossing"
-    )
-    _stop_up_threshold = Threshold(
-        state=velocity, limit=stop_up, callback="arrive", direction="falling"
-    )
-    _stop_down_threshold = Threshold(
-        state=velocity, limit=stop_down, callback="arrive", direction="rising"
-    )
 
     def __init__(
         self,
@@ -111,17 +65,29 @@ class ElevatorCar(Agent, HasEmitters):
         self.doors_open = False
         self.served = 0
 
-        # The limits the thresholds read must exist before the first
-        # ContinuousState assignment, which is what binds the thresholds.
-        self.brake_point = INF
-        self.cruise_up = INF
-        self.cruise_down = -INF
-        self.stop_up = -INF
-        self.stop_down = INF
-
+        self._height = start_floor * floor_height
+        self._velocity = 0.0
+        self._since = model.time
         self.acceleration = 0.0
-        self.velocity = 0.0
-        self.height = start_floor * floor_height
+        self._brake_event = None
+
+    # --- kinematics --------------------------------------------------------
+
+    @property
+    def velocity(self) -> float:
+        """Signed speed in m/s at the current model time. Positive is up."""
+        return self._velocity + self.acceleration * (self.model.time - self._since)
+
+    @property
+    def height(self) -> float:
+        """Height above the ground floor in meters at the current model time."""
+        elapsed = self.model.time - self._since
+        return self._height + (self._velocity + self.velocity) * elapsed / 2
+
+    def _change_acceleration(self, acceleration: float) -> None:
+        self._height, self._velocity = self.height, self.velocity
+        self._since = self.model.time
+        self.acceleration = float(acceleration)
 
     # --- read-only helpers -------------------------------------------------
 
@@ -138,9 +104,10 @@ class ElevatorCar(Agent, HasEmitters):
     @property
     def direction(self) -> int:
         """+1 travelling up, -1 travelling down, 0 when stopped."""
-        if self.velocity > 0 or (self.velocity == 0 and self.acceleration > 0):
+        velocity = self.velocity
+        if velocity > 0 or (velocity == 0 and self.acceleration > 0):
             return 1
-        if self.velocity < 0 or (self.velocity == 0 and self.acceleration < 0):
+        if velocity < 0 or (velocity == 0 and self.acceleration < 0):
             return -1
         return 0
 
@@ -162,11 +129,8 @@ class ElevatorCar(Agent, HasEmitters):
 
         The car must be coasting at cruise speed, the floor must lie ahead in
         the direction of travel, and the distance left to it must exceed the
-        braking distance from the current speed. Cars that are still
-        accelerating are left alone: rewriting a threshold limit while the
-        watched state has a non-zero second-order rate is mis-projected by
-        Mesa's current `Threshold.recalculate` (fix in mesa/mesa#4091), and
-        the cruising case is the common one anyway.
+        braking distance from the current speed. This model only re-targets
+        cruising cars, which keeps the dispatch rule simple.
         """
         if not self.moving or self.acceleration != 0.0:
             return False
@@ -187,10 +151,9 @@ class ElevatorCar(Agent, HasEmitters):
     def go_to(self, floor: int) -> None:
         """Start, or re-plan, a trip to `floor`.
 
-        Called for a car at rest to depart, and for a moving car whenever a new
-        call appears ahead of it that it can still stop for. In the second case
-        only ``brake_point`` changes, and the braking threshold re-solves itself
-        for the new height.
+        Called for a car at rest to depart, and for a cruising car whenever a
+        new call appears ahead of it that it can still stop for. In the second
+        case only the brake event moves.
         """
         target = self.height_of(floor)
         if not self.moving and abs(target - self.height) < 1e-9:
@@ -199,48 +162,55 @@ class ElevatorCar(Agent, HasEmitters):
             self.model.schedule_event(self.arrive, after=0.0)
             return
 
-        direction = 1 if target > self.height else -1
-        distance = abs(target - self.height)
         was_moving = self.moving
         self.target_floor = floor
-
         if was_moving:
-            # Re-targeting on the fly: the car is cruising (see can_stop_at), so
-            # it brakes from its current speed. Moving the brake point is all it
-            # takes; the braking threshold re-solves itself.
-            braking = self.velocity**2 / (2.0 * self.acceleration_rate)
-            self.brake_point = target - direction * braking
+            self._schedule_brake()
             return
 
-        peak = self.peak_speed(distance)
-        self.brake_point = target - direction * peak**2 / (2.0 * self.acceleration_rate)
-        if direction > 0:
-            self.cruise_up = self.max_speed
-            self.stop_up = 0.0
+        direction = 1 if target > self.height else -1
+        peak = self.peak_speed(abs(target - self.height))
+        accelerate_for = peak / self.acceleration_rate
+        self._change_acceleration(direction * self.acceleration_rate)
+        if peak == self.max_speed:
+            self.model.schedule_event(self.start_coasting, after=accelerate_for)
         else:
-            self.cruise_down = -self.max_speed
-            self.stop_down = 0.0
-        self.acceleration = direction * self.acceleration_rate
+            self._brake_event = self.model.schedule_event(
+                self.brake, after=accelerate_for
+            )
 
-    # --- threshold callbacks ------------------------------------------------
+    def _schedule_brake(self) -> None:
+        """Schedule braking for the current target, replacing an earlier one."""
+        if self._brake_event is not None:
+            self._brake_event.cancel()
+        speed = abs(self.velocity)
+        braking = speed**2 / (2 * self.acceleration_rate)
+        coast_for = (self.distance_to(self.target_floor) - braking) / speed
+        self._brake_event = self.model.schedule_event(
+            self.brake, after=max(0.0, coast_for)
+        )
+
+    # --- trip phases -------------------------------------------------------
 
     def start_coasting(self) -> None:
-        """Hold the cruise speed."""
-        self.acceleration = 0.0
+        """Hold the cruise speed until it is time to brake."""
+        self._change_acceleration(0.0)
+        self._schedule_brake()
 
     def brake(self) -> None:
         """Decelerate towards the target floor."""
-        self.brake_point = INF if self.direction > 0 else -INF
-        self.acceleration = -self.direction * self.acceleration_rate
+        self._brake_event = None
+        self._change_acceleration(-self.direction * self.acceleration_rate)
+        self.model.schedule_event(
+            self.arrive, after=abs(self.velocity) / self.acceleration_rate
+        )
 
     def arrive(self) -> None:
         """Come to rest at the target floor and open the doors."""
         floor = self.target_floor
-        self.acceleration = 0.0
-        self.velocity = 0.0
-        self.height = self.height_of(floor)
-        self.cruise_up, self.cruise_down = INF, -INF
-        self.stop_up, self.stop_down = -INF, INF
+        self._height = self.height_of(floor)
+        self._velocity = self.acceleration = 0.0
+        self._since = self.model.time
         self.target_floor = None
         self.doors_open = True
         self.served += self.model.calls_answered(self, floor)
