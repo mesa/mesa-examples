@@ -37,12 +37,7 @@ class BankReservesRunConfig(RunConfiguration):
         )
 
     def instantiate_model(self, scenario: Scenario) -> BankReservesModel:
-        return BankReservesModel(
-            init_people=scenario.init_people,
-            rich_threshold=scenario.rich_threshold,
-            reserve_percent=scenario.reserve_percent,
-            rng=scenario.rng,
-        )
+        return BankReservesModel(rng=scenario.rng, **dict(scenario))
 
     def extract_output(self, model: BankReservesModel) -> dict[str, pd.DataFrame]:
         return {"model_vars": model.datacollector.get_model_vars_dataframe()}
@@ -56,17 +51,26 @@ def run_batch(
     """Run a parameter sweep and return combined step-level model metrics.
 
     Raises:
+        ValueError: If the parameter sweep produces no scenarios.
         RuntimeError: If any scenario run fails or is aborted.
     """
     params = DEFAULT_PARAMS if br_params is None else br_params
     keys = list(params.keys())
-    rows = [
-        dict(zip(keys, values))
-        for values in itertools.product(*(params[k] for k in keys))
-    ]
+    rows = (
+        [
+            dict(zip(keys, values))
+            for values in itertools.product(*(params[k] for k in keys))
+        ]
+        if keys
+        else []
+    )
+    if not rows:
+        raise ValueError("Parameter sweep must contain at least one scenario.")
     param_df = pd.DataFrame(rows)
 
     scenarios = Scenario.from_dataframe(param_df, replications=iterations)
+    if not scenarios:
+        raise ValueError("Parameter sweep must contain at least one scenario.")
     config = BankReservesRunConfig(max_steps=max_steps)
     store = run_scenarios(scenarios, config=config)
 

@@ -1,5 +1,6 @@
 import os
 import sys
+import warnings
 
 import pytest
 
@@ -46,14 +47,58 @@ def test_run_batch_records_replication_ids():
     assert len(df) == 2 * 2
 
 
+def test_run_batch_forwards_extra_model_params(monkeypatch):
+    observed_widths = []
+    orig_instantiate = batch_run.BankReservesRunConfig.instantiate_model
+
+    def spy_instantiate(self, scenario):
+        model = orig_instantiate(self, scenario)
+        observed_widths.append(model.grid.width)
+        return model
+
+    monkeypatch.setattr(
+        batch_run.BankReservesRunConfig, "instantiate_model", spy_instantiate
+    )
+
+    df = batch_run.run_batch(
+        br_params={
+            "init_people": [5],
+            "rich_threshold": [5],
+            "reserve_percent": [5],
+            "width": [5, 10],
+        },
+        iterations=1,
+        max_steps=1,
+    )
+
+    assert sorted(observed_widths) == [5, 10]
+    assert sorted(df["width"].unique().tolist()) == [5, 10]
+
+
+@pytest.mark.parametrize(
+    "br_params",
+    [
+        {},
+        {"init_people": [], "rich_threshold": [5], "reserve_percent": [5]},
+    ],
+)
+def test_run_batch_raises_on_empty_sweep(br_params):
+    with pytest.raises(ValueError, match="at least one scenario"):
+        batch_run.run_batch(br_params=br_params, iterations=1, max_steps=1)
+
+
 def test_run_batch_raises_on_failed_or_aborted_runs():
-    with pytest.raises(RuntimeError, match="Batch run incomplete"):
-        batch_run.run_batch(
-            br_params={
-                "init_people": ["invalid"],
-                "rich_threshold": [5],
-                "reserve_percent": [5],
-            },
-            iterations=1,
-            max_steps=1,
-        )
+    # Mesa 4.0.0a3+ emits a UserWarning when a scenario fails; ignore it locally
+    # so this passes under -Werror while staying compatible with 4.0.0a1/4.0.0a2.
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", category=UserWarning)
+        with pytest.raises(RuntimeError, match="Batch run incomplete"):
+            batch_run.run_batch(
+                br_params={
+                    "init_people": ["invalid"],
+                    "rich_threshold": [5],
+                    "reserve_percent": [5],
+                },
+                iterations=1,
+                max_steps=1,
+            )
