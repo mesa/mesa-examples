@@ -106,7 +106,9 @@ def test_deffuant_weisbuch_reset_uses_the_agent_slider(monkeypatch):
 
 def test_deffuant_weisbuch_untouched_reset_matches_startup(monkeypatch):
     """Reset without changing controls preserves startup parameters (issue #573)."""
-    first, second = _open_reset_no_change(monkeypatch, "deffuant_weisbuch", "DeffuantWeisbuchModel")
+    first, second = _open_reset_no_change(
+        monkeypatch, "deffuant_weisbuch", "DeffuantWeisbuchModel"
+    )
     # Startup uses model_params defaults: n=20, epsilon=0.2, mu=0.5, rng=42
     assert (first.n, first.epsilon, first.mu) == (20, 0.2, 0.5)
     assert first.rng.bit_generator.state == second.rng.bit_generator.state
@@ -164,7 +166,9 @@ def test_emperor_dilemma_reset_uses_the_believers_slider(monkeypatch):
 
 def test_emperor_dilemma_untouched_reset_matches_startup(monkeypatch):
     """Reset without changing controls preserves startup parameters (issue #573: width, rng)."""
-    first, second = _open_reset_no_change(monkeypatch, "emperor_dilemma", "EmperorModel")
+    first, second = _open_reset_no_change(
+        monkeypatch, "emperor_dilemma", "EmperorModel"
+    )
     # Startup uses model_params defaults: width=40, height=25, fraction_true_believers=0.05, k=0.125, homophily=False, rng=42
     assert (first.width, first.height) == (40, 25)
     assert first.fraction_true_believers == 0.05
@@ -188,7 +192,9 @@ def test_axelrod_culture_reset_uses_the_features_slider(monkeypatch):
 
 def test_axelrod_culture_untouched_reset_matches_startup(monkeypatch):
     """Reset without changing controls preserves startup parameters (issue #573: rng)."""
-    first, second = _open_reset_no_change(monkeypatch, "axelrod_culture", "AxelrodModel")
+    first, second = _open_reset_no_change(
+        monkeypatch, "axelrod_culture", "AxelrodModel"
+    )
     # Startup uses model_params defaults: width=10, height=10, f=3, q=3, rng=42
     assert (first.width, first.height, first.f, first.q) == (10, 10, 3, 3)
     assert first.rng.bit_generator.state == second.rng.bit_generator.state
@@ -205,7 +211,9 @@ def test_conways_game_of_life_reset_uses_the_width_slider(monkeypatch):
 
 def test_conways_game_of_life_untouched_reset_matches_startup(monkeypatch):
     """Reset without changing controls preserves startup parameters (issue #573: rng)."""
-    first, second = _open_reset_no_change(monkeypatch, "conways_game_of_life_fast", "GameOfLifeModel")
+    first, second = _open_reset_no_change(
+        monkeypatch, "conways_game_of_life_fast", "GameOfLifeModel"
+    )
     # Startup uses model_params defaults: width=50, height=50, alive_fraction=0.2, rng=42
     # Note: alive_fraction is computed from random initialization, so we check grid dimensions and rng state
     assert first.grid.dimensions == (50, 50)
@@ -223,13 +231,23 @@ def test_virus_antibody_reset_uses_the_antibody_slider(monkeypatch):
 
 def test_virus_antibody_untouched_reset_matches_startup(monkeypatch):
     """Reset without changing controls preserves startup parameters (issue #573: rng, virus_mutation_rate)."""
-    first, second = _open_reset_no_change(monkeypatch, "virus_antibody", "VirusAntibodyModel")
+    first, second = _open_reset_no_change(
+        monkeypatch, "virus_antibody", "VirusAntibodyModel"
+    )
     # Startup uses model_params defaults: rng=42, initial_antibody=20, antibody_duplication_rate=0.01,
     # initial_viruses=20, virus_duplication_rate=0.01, virus_mutation_rate=0.05
     assert first.rng.bit_generator.state == second.rng.bit_generator.state
-    assert (first.initial_antibody, first.antibody_duplication_rate,
-            first.initial_viruses, first.virus_duplication_rate, first.virus_mutation_rate) == (
-        20, 0.01, 20, 0.01, 0.05)
-    assert (second.initial_antibody, second.antibody_duplication_rate,
-            second.initial_viruses, second.virus_duplication_rate, second.virus_mutation_rate) == (
-        20, 0.01, 20, 0.01, 0.05)
+    assert (
+        first.initial_antibody,
+        first.antibody_duplication_rate,
+        first.initial_viruses,
+        first.virus_duplication_rate,
+        first.virus_mutation_rate,
+    ) == (20, 0.01, 20, 0.01, 0.05)
+    assert (
+        second.initial_antibody,
+        second.antibody_duplication_rate,
+        second.initial_viruses,
+        second.virus_duplication_rate,
+        second.virus_mutation_rate,
+    ) == (20, 0.01, 20, 0.01, 0.05)
