@@ -34,12 +34,12 @@ model_params = {
         "max": 1.0,
         "step": 0.01,
     },
-    "forget_chance": {
+    "recovery_rate": {
         "type": "SliderFloat",
         "value": 0.0,
         "label": "Forget Chance",
         "min": 0.0,
-        "max": 0.5,
+        "max": 1.0,
         "step": 0.01,
     },
     "fraction_debunkers": {
@@ -50,7 +50,7 @@ model_params = {
         "max": 0.5,
         "step": 0.01,
     },
-    "eight_neightborhood": {
+    "eight_neighborhood": {
         "type": "Checkbox",
         "value": False,
         "label": "Use Eight Neighborhood",
@@ -59,11 +59,20 @@ model_params = {
     "height": 10,
 }
 
-rumor_model = RumorMillModel()
-
-renderer = SpaceRenderer(model=rumor_model, backend="matplotlib").render(
-    agent_portrayal=agent_portrayal
+# Create initial model instance
+rumor_model = RumorMillModel(
+    width=10,
+    height=10,
+    know_rumor_ratio=0.3,
+    rumor_spread_chance=0.5,
+    eight_neighborhood=False,
 )
+
+# Create grid renderer to visualize agents on the grid
+renderer = SpaceRenderer(model=rumor_model, backend="matplotlib").setup_agents(
+    agent_portrayal
+)
+renderer.render()
 
 rumor_spread_plot = make_plot_component("Percentage_Knowing_Rumor", page=1)
 times_heard_plot = make_plot_component("Times_Heard_Rumor_Per_Step", page=1)

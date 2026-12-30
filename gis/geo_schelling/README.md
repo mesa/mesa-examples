@@ -12,7 +12,9 @@ Instead of an abstract grid space, we represent the space using NUTS-2 regions t
 
 ### GeoAgent
 
-NUTS-2 regions are the GeoAgents. The neighbors of a polygon are considered those polygons that touch its border (i.e., edge neighbours). During the running of the model, a polygon queries the colors of the surrounding polygon and if the ratio falls below a certain threshold (e.g., 40% of the same color), the agent moves to an uncolored polygon.
+NUTS-2 regions are the GeoAgents. Neighboring regions touch the region's border. An occupant is unhappy when more occupied neighbors have a different color than the same color. Unhappy occupants move to a randomly chosen empty region if one is available.
+
+The model stops when all occupants are happy or every region is occupied. In a full map, the model still counts happy occupants before stopping.
 
 ## How to Run
 

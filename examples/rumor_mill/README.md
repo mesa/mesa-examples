@@ -86,7 +86,7 @@ model = RumorMillModel(
     height=10,
     know_rumor_ratio=0.3,
     rumor_spread_chance=0.5,
-    eight_neightborhood=False
+    eight_neighborhood=False
 )
 
 for i in range(100):
@@ -109,8 +109,8 @@ almost immediately regardless of spread chance.
 
 ### Forgetting Mechanic
 Agents who know the rumor can forget it each step with probability
-`forget_chance`. This prevents the rumor from monotonically saturating
-the population. At forget_chance 0.1 with high spread, the rumor reaches
+`recovery_rate`. This prevents the rumor from monotonically saturating
+the population. At recovery_rate 0.1 with high spread, the rumor reaches
 a dynamic equilibrium — new people learn it every step while others forget
 it, producing persistent fluctuation rather than a flat ceiling.
 
@@ -122,10 +122,10 @@ chance, the rumor never fully saturates and debunker effectiveness fluctuates
 between 30-80%, showing an ongoing battle between spreaders and debunkers.
 
 ### Key Findings
-Setting forget_chance=0.0, skepticism_mean=0.0, fraction_debunkers=0.0
+Setting recovery_rate=0.0, skepticism_mean=0.0, fraction_debunkers=0.0
 reproduces the original model exactly.
 
-The most interesting dynamics appear when forget_chance and fraction_debunkers
+The most interesting dynamics appear when recovery_rate and fraction_debunkers
 are both set above 0.05 — the rumor reaches a fluctuating equilibrium instead
 of saturating, with Percentage_Forgotten and Debunker_Effectiveness both
 showing active values throughout the run.
@@ -139,7 +139,7 @@ stronger brake on rumor dynamics than individual debunking.
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | skepticism_mean | 0.0 | Mean skepticism level across population |
-| forget_chance | 0.0 | Probability of forgetting rumor each step |
+| recovery_rate | 0.0 | Probability of forgetting rumor each step |
 | fraction_debunkers | 0.0 | Fraction of population that actively debunks |
 
 ## New Metrics

@@ -6,8 +6,9 @@ the drawing of the model representation on the canvas
 from color_patches.model import ColorPatches
 from mesa.visualization import (
     SolaraViz,
-    make_space_component,
+    SpaceRenderer,
 )
+from mesa.visualization.components import AgentPortrayalStyle
 from mesa.visualization.user_param import (
     Slider,
 )
@@ -45,21 +46,21 @@ def color_patch_draw(cell):
 
     :param cell:  the cell in the simulation
 
-    :return: the portrayal dictionary.
+    :return: the portrayal style.
     """
     if cell is None:
         return
-    return {
-        "color": _COLORS[cell.state],
-        "size": 100,
-    }
+    return AgentPortrayalStyle(color=_COLORS[cell.state], size=100)
 
 
-space_component = make_space_component(
-    color_patch_draw,
-    draw_grid=False,
-)
 model = ColorPatches()
+# The old space drawer took draw_grid=False; hide the grid lines the renderer draws instead.
+renderer = (
+    SpaceRenderer(model, backend="matplotlib")
+    .setup_structure(alpha=0)
+    .setup_agents(color_patch_draw)
+)
+renderer.render()
 model_params = {
     "width": Slider(
         "Grid Width",
@@ -77,7 +78,7 @@ model_params = {
 
 page = SolaraViz(
     model,
-    components=[space_component],
+    renderer,
     model_params=model_params,
     name="Color Patches",
 )
