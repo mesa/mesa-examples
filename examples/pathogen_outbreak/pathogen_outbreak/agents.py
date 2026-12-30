@@ -22,18 +22,18 @@ class Citizen(CellAgent):
 
         # Resolve during this citizen's turn, before later citizens check for spread.
         if self.resolve_at is not None and self.model.time >= self.resolve_at:
-            self.state = "dead" if self.random.random() < 0.1 else "immune"
+            self.state = (
+                "dead" if self.random.random() < self.model.death_chance else "immune"
+            )
             self.resolve_at = None
 
         if self.state == "healthy":
-            neighbors = [
-                a for cell in self.cell.connections.values() for a in cell.agents
-            ]
-            for i in neighbors:
-                if i.state == "infected":
-                    if self.random.random() > 0.40:
-                        self.infect()
-                    break
+            exposed = any(
+                agent.state == "infected" for agent in self.cell.neighborhood.agents
+            )
+            # Keep high draws as transmissions for reproducibility.
+            if exposed and self.random.random() >= 1 - self.model.spread_chance:
+                self.infect()
 
     def quarantine(self):
         if self.state != "dead":
