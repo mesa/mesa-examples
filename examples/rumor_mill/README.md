@@ -104,8 +104,7 @@ model = RumorMillModel(
     eight_neighborhood=False,
 )
 
-for i in range(100):
-    model.step()
+model.run_for(100)
 
 data = model.datacollector.get_model_vars_dataframe()
 print(data)

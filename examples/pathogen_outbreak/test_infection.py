@@ -18,14 +18,14 @@ def test_infection_duration(neighbors):
     """Secondary infections resolve ten steps after transmission."""
     model, first, second = neighbors
     with patch.object(model.random, "random", return_value=0.9):
-        model.step()
+        model.run_for(1)
         assert second.state == "infected"
         model.run_until(9)
         assert first.state == "infected"
-        model.step()
+        model.run_for(1)
         assert first.state == "immune"
         assert second.state == "infected"
-        model.step()
+        model.run_for(1)
         assert second.state == "immune"
 
 
@@ -42,7 +42,7 @@ def test_spread_on_recovery_step(neighbors, reverse, expected, monkeypatch):
 
     monkeypatch.setattr(model.random, "shuffle", order)
     with patch.object(model.random, "random", return_value=0.9):
-        model.step()
+        model.run_for(1)
     assert first.state == "immune"
     assert second.state == expected
 
@@ -70,11 +70,11 @@ def test_last_infections_resolve_during_quarantine():
     before = last.cell
     # Let all infected citizens act before the healthy one.
     with patch.object(model.random, "shuffle"):
-        model.step()
+        model.run_for(1)
     assert last.cell is before
     assert model.quarantine_status
 
-    model.step()
+    model.run_for(1)
     assert not model.quarantine_status
     assert last.cell is not before
 
@@ -84,7 +84,7 @@ def test_report_infections_at_end_of_step(neighbors):
     model, _, _ = neighbors
     assert model.infected_count == 1
     with patch.object(model.random, "random", return_value=0.9):
-        model.step()
+        model.run_for(1)
     assert model.infected_count == 2
     data = model.datacollector.get_model_vars_dataframe()
     assert data["infected"].tolist() == [1, 2]
@@ -103,3 +103,22 @@ def test_invalid_population():
         PathogenModel(n=7, width=3, height=2)
     with pytest.raises(ValueError, match="infn"):
         PathogenModel(n=3, infn=4)
+
+
+@pytest.mark.parametrize(
+    "spread, death, expected",
+    [(0, 0, ["immune", "healthy"]), (1, 1, ["dead", "dead"])],
+)
+def test_probability_extremes(spread, death, expected):
+    model = PathogenModel(
+        n=2, infn=1, width=2, height=1, rng=42, spread_chance=spread, death_chance=death
+    )
+    model.run_for(11)
+    assert [citizen.state for citizen in model.agents] == expected
+
+
+@pytest.mark.parametrize("parameter", ["spread_chance", "death_chance"])
+@pytest.mark.parametrize("value", [-0.01, 1.01])
+def test_invalid_probability(parameter, value):
+    with pytest.raises(ValueError, match=parameter):
+        PathogenModel(**{parameter: value})
