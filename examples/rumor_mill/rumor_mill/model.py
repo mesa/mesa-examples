@@ -63,8 +63,9 @@ class RumorMillModel(Model):
             colors.count("blue"), int(self.number_of_agents * fraction_debunkers)
         )
         remaining = self.debunker_count
-        for cell, color in zip(self.grid.all_cells.cells, colors):
+        for cell, initial_color in zip(self.grid.all_cells.cells, colors):
             role = Person
+            color = initial_color
             if color == "blue" and remaining:
                 role = Debunker
                 remaining -= 1
