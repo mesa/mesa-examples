@@ -48,7 +48,7 @@ def test_constant_price_variance():
         n_stores=5,
         width=20,
         height=20,
-        mode="location_only",
+        mode="moving_only",
         consumer_preferences="default",
         environment_type="grid",
         mobility_rate=80,
