@@ -1,9 +1,13 @@
 import random
 
-from agents import EmperorAgent, WhistleblowerAgent
 from mesa import Model
 from mesa.datacollection import DataCollector
 from mesa.discrete_space.grid import OrthogonalMooreGrid
+
+try:
+    from .agents import EmperorAgent, WhistleblowerAgent
+except ImportError:
+    from agents import EmperorAgent, WhistleblowerAgent
 
 
 class EmperorModel(Model):

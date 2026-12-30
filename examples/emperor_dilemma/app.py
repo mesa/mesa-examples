@@ -6,13 +6,17 @@ from mesa.visualization import (
     make_plot_component,
 )
 from mesa.visualization.components.portrayal_components import AgentPortrayalStyle
-from model import EmperorModel
 
-# --- Colors ---
-COLOR_COMPLY_QUIET = "#F0F8FF"
-COLOR_DEVIATE_QUIET = "lightgray"
-COLOR_COMPLY_ENFORCE = "dimgray"
-COLOR_DEVIATE_ENFORCE = "black"
+try:
+    from .model import EmperorModel
+except ImportError:
+    from model import EmperorModel
+
+# Colors matching Figure 2
+COLOR_COMPLY_QUIET = "#F0F8FF"  # AliceBlue
+COLOR_DEVIATE_QUIET = "lightgray"  # Light Gray
+COLOR_COMPLY_ENFORCE = "dimgray"  # Dark Gray
+COLOR_DEVIATE_ENFORCE = "black"  # Black
 COLOR_WHISTLEBLOWER = "#E63946"
 
 

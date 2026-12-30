@@ -1,10 +1,14 @@
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap, ListedColormap
-from mesa.visualization import SolaraViz, make_space_component
-from mesa.visualization.components import PropertyLayerStyle
+from mesa.visualization import SolaraViz, SpaceRenderer
+from mesa.visualization.components import AgentPortrayalStyle, PropertyLayerStyle
 
-from .agent import AntState
-from .model import AntForaging
+try:
+    from .agent import AntState
+    from .model import AntForaging
+except ImportError:
+    from agent import AntState
+    from model import AntForaging
 
 plt.rcParams["figure.figsize"] = (10, 10)
 
@@ -14,17 +18,17 @@ def agent_portrayal(agent):
     Portrayal for the Ant agents.
     """
     if agent.state == AntState.FORAGING:
-        return {"color": "tab:red", "size": 19}
+        return AgentPortrayalStyle(color="tab:red", size=19)
     elif agent.state == AntState.RETURNING:
         # Gold color for ants carrying food
-        return {"color": "gold", "size": 17}
+        return AgentPortrayalStyle(color="gold", size=17)
 
 
 def property_portrayal(layer):
     """
     Portrayal for the Environment (PropertyLayers).
     """
-    if layer.name == "food":
+    if layer == "food":
         # Dense Food clusters
         return PropertyLayerStyle(
             colormap=ListedColormap(["#00000000", "forestgreen"]),  # Transparent for 0
@@ -34,14 +38,14 @@ def property_portrayal(layer):
             colorbar=False,
         )
 
-    if layer.name == "pheromone_food":
+    if layer == "pheromone_food":
         # Greenish trails
         cmap = LinearSegmentedColormap.from_list("pher_food", ["#00000000", "lime"])
         return PropertyLayerStyle(
             colormap=cmap, vmin=0.1, vmax=10.0, alpha=0.5, colorbar=False
         )
 
-    if layer.name == "pheromone_home":
+    if layer == "pheromone_home":
         # Light blue trails
         cmap = LinearSegmentedColormap.from_list(
             "lightblue_grad", [(0, 0, 0, 0), "lightblue"]
@@ -50,7 +54,7 @@ def property_portrayal(layer):
             colormap=cmap, vmin=0.01, vmax=10.0, alpha=0.6, colorbar=False
         )
 
-    if layer.name == "home":
+    if layer == "home":
         # Blue nest
         return PropertyLayerStyle(
             colormap=ListedColormap(["#00000000", "darkblue"]),
@@ -64,13 +68,15 @@ def property_portrayal(layer):
 
 
 model = AntForaging()
+renderer = (
+    SpaceRenderer(model, backend="matplotlib")
+    .setup_agents(agent_portrayal)
+    .setup_property_layer(property_portrayal)
+)
+renderer.render()
 
 page = SolaraViz(
     model,
-    components=[
-        make_space_component(
-            agent_portrayal=agent_portrayal, propertylayer_portrayal=property_portrayal
-        )
-    ],
+    renderer,
     name="Hexagonal Ant Colony",
 )
