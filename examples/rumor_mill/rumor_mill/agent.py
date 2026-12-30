@@ -7,7 +7,13 @@ class Person(CellAgent):
     """
 
     def __init__(
-        self, model, cell, rumor_spread_chance=0.5, color=None, recovery_rate=0.0, skepticism=0.0
+        self,
+        model,
+        cell,
+        rumor_spread_chance=0.5,
+        color=None,
+        recovery_rate=0.0,
+        skepticism=0.0,
     ):
         """
         Initialize a Person agent.
@@ -53,7 +59,8 @@ class Person(CellAgent):
             if (
                 not neighbor.knows_rumor
                 and not isinstance(neighbor, Debunker)
-                and self.random.random() < self.rumor_spread_chance * (1 - neighbor.skepticism)
+                and self.random.random()
+                < self.rumor_spread_chance * (1 - neighbor.skepticism)
             ):
                 neighbor.knows_rumor = True
                 if not neighbor.has_known_rumor_before:

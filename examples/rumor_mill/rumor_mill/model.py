@@ -59,7 +59,9 @@ class RumorMillModel(Model):
         self.random.shuffle(colors)  # Randomize which agents start with rumor
 
         # Create all agents and place them on grid cells
-        self.debunker_count = min(colors.count("blue"), int(self.number_of_agents * fraction_debunkers))
+        self.debunker_count = min(
+            colors.count("blue"), int(self.number_of_agents * fraction_debunkers)
+        )
         remaining = self.debunker_count
         for cell, color in zip(self.grid.all_cells.cells, colors):
             role = Person
@@ -69,7 +71,8 @@ class RumorMillModel(Model):
                 color = "green"
             skepticism = (
                 max(0.0, min(1.0, self.random.gauss(skepticism_mean, 0.1)))
-                if skepticism_mean else 0.0
+                if skepticism_mean
+                else 0.0
             )
             role(self, cell, rumor_spread_chance, color, self.recovery_rate, skepticism)
 
@@ -140,4 +143,8 @@ class RumorMillModel(Model):
 
     def compute_debunker_effectiveness(self):
         """Percentage of debunkers who corrected a rumor this step."""
-        return 100 * self.debunked_this_step / self.debunker_count if self.debunker_count else 0
+        return (
+            100 * self.debunked_this_step / self.debunker_count
+            if self.debunker_count
+            else 0
+        )
