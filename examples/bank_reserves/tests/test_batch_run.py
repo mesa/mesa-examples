@@ -76,18 +76,19 @@ def test_run_batch_forwards_extra_model_params(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "br_params",
+    ("br_params", "iterations"),
     [
-        {},
-        {"init_people": [], "rich_threshold": [5], "reserve_percent": [5]},
+        ({}, 1),
+        ({"init_people": [], "rich_threshold": [5], "reserve_percent": [5]}, 1),
+        ({"init_people": [5], "rich_threshold": [5], "reserve_percent": [5]}, 0),
     ],
 )
-def test_run_batch_raises_on_empty_sweep(br_params):
+def test_run_batch_raises_on_empty_sweep(br_params, iterations):
     with pytest.raises(ValueError, match="at least one scenario"):
-        batch_run.run_batch(br_params=br_params, iterations=1, max_steps=1)
+        batch_run.run_batch(br_params=br_params, iterations=iterations, max_steps=1)
 
 
-def test_run_batch_raises_on_failed_or_aborted_runs():
+def test_run_batch_raises_on_failed_runs():
     # Mesa 4.0.0a3+ emits a UserWarning when a scenario fails; ignore it locally
     # so this passes under -Werror while staying compatible with 4.0.0a1/4.0.0a2.
     with warnings.catch_warnings():
