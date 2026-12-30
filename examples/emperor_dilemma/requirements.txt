@@ -1,0 +1,6 @@
+# Use Mesa main until a release includes factory support (mesa/mesa#5205)
+mesa @ git+https://github.com/mesa/mesa@main
+numpy>=2
+matplotlib>=3.7
+solara>=1.50
+altair>=5

@@ -3,7 +3,10 @@ the drawing of the model representation on the canvas
 """
 
 # import webbrowser
-from color_patches.model import ColorPatches
+try:
+    from .color_patches.model import ColorPatches
+except ImportError:
+    from color_patches.model import ColorPatches
 from mesa.visualization import (
     SolaraViz,
     SpaceRenderer,
@@ -81,9 +84,9 @@ model_params = {
 }
 
 
-def make_model(width=grid_rows, height=grid_cols):
+def make_model(**params):
     """Build the session's model from the values its controls show."""
-    return ColorPatches(width=width, height=height)
+    return ColorPatches(**params)
 
 
 page = SolaraViz(

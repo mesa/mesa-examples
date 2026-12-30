@@ -21,15 +21,13 @@ The vectorized property-layer approach was benchmarked in https://github.com/mes
 ### Getting Started
 #### Prerequisites
 - Python 3.12 or higher
-- Mesa 4.0
+- Mesa main (until a release includes factory support, mesa/mesa#5205)
 - NumPy and SciPy
 
-Install dependencies with Mesa 4.0 (pre-release):
+Install dependencies:
 
 ```bash
-# Mesa 4.0 (development / pre-release)
-pip install -U --pre "mesa[rec]>=4.0.0a0" scipy
-
+pip install -r requirements.txt
 ```
 
 #### Running the Model

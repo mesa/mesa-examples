@@ -57,6 +57,8 @@ python -m pip install -r requirements.txt
 solara run app.py
 ```
 
+(Uses Mesa main until a release includes factory support, mesa/mesa#5205)
+
 ## A couple more of interesting cases
 
 | An interesting tendency inversion | high duplication + high mutation = both grow (more viruses) | high duplication + low mutation = both grow (more antibodies) |

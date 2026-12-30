@@ -80,11 +80,9 @@ TotalAlivePlot = make_plot_component("Cells alive")
 # Display it using the following command in the example directory:
 # solara run app.py
 # It will automatically update and display any changes made to this file
-def make_model(width=50, height=50, alive_fraction=0.2, rng=42):
+def make_model(**params):
     """Build the session's model from the values its controls show."""
-    return GameOfLifeModel(
-        width=width, height=height, alive_fraction=alive_fraction, rng=rng
-    )
+    return GameOfLifeModel(**params)
 
 
 page = SolaraViz(

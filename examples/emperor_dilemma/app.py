@@ -98,23 +98,9 @@ def make_renderer(model):
     return renderer
 
 
-def make_model(
-    width=40,
-    height=25,
-    fraction_true_believers=0.05,
-    k=0.125,
-    homophily=False,
-    rng=42,
-):
+def make_model(**params):
     """Build the session's model from the values its controls show."""
-    return EmperorModel(
-        width=width,
-        height=height,
-        fraction_true_believers=fraction_true_believers,
-        k=k,
-        homophily=homophily,
-        rng=rng,
-    )
+    return EmperorModel(**params)
 
 
 page = SolaraViz(

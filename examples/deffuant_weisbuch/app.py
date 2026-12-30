@@ -2,7 +2,11 @@ import logging
 
 import matplotlib.pyplot as plt
 import solara
-from deffuant_weisbuch.model import DeffuantWeisbuchModel
+
+try:
+    from .deffuant_weisbuch.model import DeffuantWeisbuchModel
+except ImportError:
+    from deffuant_weisbuch.model import DeffuantWeisbuchModel
 from mesa.visualization import SolaraViz, make_plot_component
 from mesa.visualization.utils import update_counter
 
@@ -48,9 +52,9 @@ model_params = {
 renderer = None
 
 
-def make_model(n=100, epsilon=0.2, mu=0.5, rng=42):
+def make_model(**params):
     """Build the session's model from the values its controls show."""
-    return DeffuantWeisbuchModel(n, epsilon, mu, rng=rng)
+    return DeffuantWeisbuchModel(**params)
 
 
 def AgentTrajectoriesPlot(model):

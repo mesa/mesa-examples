@@ -8,8 +8,13 @@ from mesa.visualization import (
     make_plot_component,
 )
 from mesa.visualization.components import AgentPortrayalStyle
-from virus_antibody.agents import AntibodyAgent, VirusAgent
-from virus_antibody.model import VirusAntibodyModel
+
+try:
+    from .virus_antibody.agents import AntibodyAgent, VirusAgent
+    from .virus_antibody.model import VirusAntibodyModel
+except ImportError:
+    from virus_antibody.agents import AntibodyAgent, VirusAgent
+    from virus_antibody.model import VirusAntibodyModel
 
 # Style and portrayals
 MARKER_CACHE = {}
@@ -110,23 +115,9 @@ def make_renderer(model):
     return renderer
 
 
-def make_model(
-    rng=42,
-    initial_antibody=20,
-    antibody_duplication_rate=0.01,
-    initial_viruses=20,
-    virus_duplication_rate=0.01,
-    virus_mutation_rate=0.05,
-):
+def make_model(**params):
     """Build the session's model from the values its controls show."""
-    return VirusAntibodyModel(
-        rng=rng,
-        initial_antibody=initial_antibody,
-        antibody_duplication_rate=antibody_duplication_rate,
-        initial_viruses=initial_viruses,
-        virus_duplication_rate=virus_duplication_rate,
-        virus_mutation_rate=virus_mutation_rate,
-    )
+    return VirusAntibodyModel(**params)
 
 
 page = SolaraViz(
