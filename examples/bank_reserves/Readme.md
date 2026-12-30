@@ -54,7 +54,7 @@ To update the parameters to test other parameter sweeps, edit `DEFAULT_PARAMS` i
 * ``bank_reserves/agents.py``: Defines the `Person` and `Bank` classes.
 * ``bank_reserves/model.py``: Defines the Bank Reserves model and the DataCollector functions.
 * ``batch_run.py``: Runs a parameter sweep with `mesa.experimental.scenarios` (`Scenario`, `RunConfiguration`, `run_scenarios`) and writes step-level model metrics to `BankReservesModel_Data.csv`.
-* ``tests/test_batch_run.py``: Regression tests for the batch runner (parameter combinations, step counts, replication IDs, and failed/aborted run handling).
+* ``tests/test_batch_run.py``: Regression tests for the batch runner (parameter combinations, step counts, replication IDs, empty sweeps, and failed runs).
 
 ## Further Reading
 
