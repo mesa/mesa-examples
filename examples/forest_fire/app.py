@@ -15,9 +15,16 @@ COLORS = {"Fine": "#00AA00", "On Fire": "#880000", "Burned Out": "#000000"}
 def forest_fire_portrayal(tree):
     if tree is None:
         return
-    # A square of this size covers one cell at the app's default 100x100.
+    # One cell is 4.75 pixels wide at the app's default figure: Figure() with
+    # constrained_layout is 6.4x4.8 inches at 100 dpi, and set_aspect("equal")
+    # fits the 100x100 grid into the 471 pixel square that is left over. The side
+    # of a square marker is sqrt(size) points, so 14 comes to 5.2 pixels, which
+    # covers the cell with about 10% to spare. That margin keeps neighbouring
+    # trees touching when the layout shifts a little; at 10.5 the squares left
+    # 8% of the grid showing as white lines. A different grid or figure size
+    # needs its own number.
     return AgentPortrayalStyle(
-        color=COLORS[tree.condition], marker="s", size=10.5, linewidths=0
+        color=COLORS[tree.condition], marker="s", size=14, linewidths=0
     )
 
 
