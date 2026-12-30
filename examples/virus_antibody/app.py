@@ -46,8 +46,6 @@ def agent_portrayal(agent):
 
 
 # Setup model parameters for the visualization interface
-model = VirusAntibodyModel(rng=42, virus_mutation_rate=0.05)
-
 model_params = {
     "rng": {
         "type": "InputText",
@@ -104,12 +102,36 @@ agents_lineplot_component = make_plot_component(
     post_process=post_process_lines,
 )
 
-renderer = SpaceRenderer(model, backend="matplotlib").setup_agents(agent_portrayal)
-renderer.render()
+
+def make_renderer(model):
+    """Build the renderer for the session's model."""
+    renderer = SpaceRenderer(model, backend="matplotlib").setup_agents(agent_portrayal)
+    renderer.render()
+    return renderer
+
+
+def make_model(
+    rng=42,
+    initial_antibody=20,
+    antibody_duplication_rate=0.01,
+    initial_viruses=20,
+    virus_duplication_rate=0.01,
+    virus_mutation_rate=0.05,
+):
+    """Build the session's model from the values its controls show."""
+    return VirusAntibodyModel(
+        rng=rng,
+        initial_antibody=initial_antibody,
+        antibody_duplication_rate=antibody_duplication_rate,
+        initial_viruses=initial_viruses,
+        virus_duplication_rate=virus_duplication_rate,
+        virus_mutation_rate=virus_mutation_rate,
+    )
+
 
 page = SolaraViz(
-    model,
-    renderer,
+    make_model,
+    make_renderer,
     components=[agents_lineplot_component],
     model_params=model_params,
     name="Virus/Antibody",

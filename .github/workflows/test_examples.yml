@@ -5,11 +5,13 @@ on:
     paths:
       - 'examples/**/*.py'  # If an example model is modified
       - 'test_examples.py'  # If the test script is modified
+      - 'test_examples_viz.py'  # If the app tests are modified
       - '.github/workflows/test_examples.yml'  # If this workflow is modified
   pull_request:
     paths:
       - 'examples/**/*.py'
       - 'test_examples.py'
+      - 'test_examples_viz.py'
       - '.github/workflows/test_examples.yml'
   workflow_dispatch:
   schedule:
@@ -60,3 +62,20 @@ jobs:
       run: pytest -rA -Werror -Wdefault::PendingDeprecationWarning test_examples.py
     - name: Test virus-antibody, pathogen outbreak, forest fire, hex snowflake, tram, and predator stalking models
       run: pytest -rA -Werror -Wdefault::PendingDeprecationWarning examples/virus_antibody examples/pathogen_outbreak examples/forest_fire examples/hex_snowflake examples/tram_model examples/predator_stalking
+  # The app tests render the examples, so they need the visualization stack
+  # that mesa[network] does not install. The model tests above stay free of it.
+  build-viz:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.14"
+    - name: Install dependencies
+      run: |
+        pip install .[test]
+        pip install -U "mesa[network] @ git+https://github.com/mesa/mesa@main"
+        pip install solara altair matplotlib
+    - name: Test the example apps
+      run: pytest -rA -Werror -Wdefault::PendingDeprecationWarning test_examples_viz.py

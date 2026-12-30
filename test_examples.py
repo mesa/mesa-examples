@@ -1,7 +1,5 @@
 import importlib
-import importlib.util
 import os
-import sys
 from unittest.mock import Mock
 
 import pytest

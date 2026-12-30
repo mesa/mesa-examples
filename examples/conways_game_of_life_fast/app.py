@@ -59,27 +59,37 @@ model_params = {
     },
 }
 
-# Create initial model instance
-model1 = GameOfLifeModel(rng=42)
 
-renderer = SpaceRenderer(model1, backend="matplotlib").setup_property_layer(
-    propertylayer_portrayal
-)
-# Only draw the property layer because cells are stored in a grid property layer
-# rather than as individual agents.
-renderer.draw_property_layer()
-renderer.post_process = post_process
+def make_renderer(model):
+    """Build the renderer for the session's model."""
+    renderer = SpaceRenderer(model, backend="matplotlib").setup_property_layer(
+        propertylayer_portrayal
+    )
+    # Only draw the property layer because cells are stored in a grid property
+    # layer rather than as individual agents.
+    renderer.draw_property_layer()
+    renderer.post_process = post_process
+    return renderer
+
 
 TotalAlivePlot = make_plot_component("Cells alive")
+
 
 # Create the SolaraViz page. This will automatically create a server and display the
 # visualization elements in a web browser.
 # Display it using the following command in the example directory:
 # solara run app.py
 # It will automatically update and display any changes made to this file
+def make_model(width=50, height=50, alive_fraction=0.2, rng=42):
+    """Build the session's model from the values its controls show."""
+    return GameOfLifeModel(
+        width=width, height=height, alive_fraction=alive_fraction, rng=rng
+    )
+
+
 page = SolaraViz(
-    model1,
-    renderer,
+    make_model,
+    make_renderer,
     components=[TotalAlivePlot],
     model_params=model_params,
     name="Game of Life (Fast)",

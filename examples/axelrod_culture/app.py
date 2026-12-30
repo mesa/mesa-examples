@@ -73,10 +73,14 @@ model_params = {
     },
 }
 
-model = AxelrodModel(rng=42)
+
+def make_model(width=10, height=10, f=3, q=3, rng=42):
+    """Build the session's model from the values its controls show."""
+    return AxelrodModel(width=width, height=height, f=f, q=q, rng=rng)
+
 
 page = SolaraViz(
-    model,
+    make_model,
     components=[make_culture_grid, RegionsPlot],
     model_params=model_params,
     name="Axelrod Culture Model",

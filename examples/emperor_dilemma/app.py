@@ -86,18 +86,40 @@ model_params = {
     "height": 25,
 }
 
-model = EmperorModel(rng=42, width=40, height=25)
 
-renderer = SpaceRenderer(
-    model,
-    backend="matplotlib",
-).setup_agents(emperor_portrayal)
-renderer.post_process = post_process_space
-renderer.draw_agents()
+def make_renderer(model):
+    """Build the renderer for the session's model."""
+    renderer = SpaceRenderer(
+        model,
+        backend="matplotlib",
+    ).setup_agents(emperor_portrayal)
+    renderer.post_process = post_process_space
+    renderer.draw_agents()
+    return renderer
+
+
+def make_model(
+    width=40,
+    height=25,
+    fraction_true_believers=0.05,
+    k=0.125,
+    homophily=False,
+    rng=42,
+):
+    """Build the session's model from the values its controls show."""
+    return EmperorModel(
+        width=width,
+        height=height,
+        fraction_true_believers=fraction_true_believers,
+        k=k,
+        homophily=homophily,
+        rng=rng,
+    )
+
 
 page = SolaraViz(
-    model,
-    renderer,
+    make_model,
+    make_renderer,
     components=[lineplot_component, CommandConsole],
     model_params=model_params,
     name="The Emperor's Dilemma",

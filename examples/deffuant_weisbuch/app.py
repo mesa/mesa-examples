@@ -45,9 +45,12 @@ model_params = {
     },
 }
 
-# Initial Model Instance
-model = DeffuantWeisbuchModel(20, 0.2, 0.5, rng=42)
 renderer = None
+
+
+def make_model(n=100, epsilon=0.2, mu=0.5, rng=42):
+    """Build the session's model from the values its controls show."""
+    return DeffuantWeisbuchModel(n, epsilon, mu, rng=rng)
 
 
 def AgentTrajectoriesPlot(model):
@@ -97,8 +100,10 @@ ClusterCountPlot = make_plot_component("Cluster Count")
 #   solara run app.py
 # It will automatically update and display any changes made to this file.
 
+# The factory is called with the control values on startup and on Reset, so the
+# controls and the model cannot drift apart.
 page = SolaraViz(
-    model,
+    make_model,
     renderer=None,
     components=[
         OpinionTrajectoryPlot,

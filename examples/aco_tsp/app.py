@@ -33,8 +33,6 @@ model_params = {
     },
 }
 
-model = AcoTspModel(num_agents=tsp_graph.num_cities, tsp_graph=tsp_graph)
-
 
 def make_graph(model):
     fig = Figure()
@@ -66,8 +64,20 @@ def ant_level_distances(model):
     pass
 
 
+def make_model(
+    num_agents=tsp_graph.num_cities, tsp_graph=tsp_graph, ant_alpha=1.0, ant_beta=5.0
+):
+    """Build the session's model from the values its controls show."""
+    return AcoTspModel(
+        num_agents=num_agents,
+        tsp_graph=tsp_graph,
+        ant_alpha=ant_alpha,
+        ant_beta=ant_beta,
+    )
+
+
 page = SolaraViz(
-    model,
+    make_model,
     components=[
         make_plot_component(["best_distance_iter", "best_distance"]),
         make_graph,
