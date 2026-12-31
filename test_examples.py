@@ -183,3 +183,109 @@ def test_hotelling_reproducibility(mode, consumer_preferences):
     df1 = m1.datacollector.get_model_vars_dataframe()
     df2 = m2.datacollector.get_model_vars_dataframe()
     assert df1.equals(df2)
+
+
+@pytest.mark.parametrize("speeds", [(1, 2, 3), (1, 1.5), (1, 1.2, 1.4, 1.6, 1.8)])
+def test_bucket_brigade_balances_itself(speeds):
+    """Workers ordered from slowest to fastest should settle at the balance points."""
+    bucket_brigade = importlib.import_module("examples.bucket_brigade.model")
+    scenario = bucket_brigade.BucketBrigadeScenario(speeds=speeds)
+    model = bucket_brigade.BucketBrigade(scenario)
+    model.run_until(2000)
+
+    takeovers = [worker.takeovers[-1] for worker in model.workers[1:]]
+    assert takeovers == pytest.approx(model.balance_points)
+    assert model.output_since(1000) == pytest.approx(1, abs=0.01)
+
+
+def test_bucket_brigade_wrong_order_costs_output():
+    """Fast workers behind slow ones should have to wait, and finish fewer items."""
+    bucket_brigade = importlib.import_module("examples.bucket_brigade.model")
+    scenario = bucket_brigade.BucketBrigadeScenario(speeds=(3, 2, 1))
+    model = bucket_brigade.BucketBrigade(scenario)
+    model.run_until(2000)
+
+    assert 0.5 < model.output_since(1000) < 0.6
+
+
+def test_bucket_brigade_passes_on_unfinished_work():
+    """The next worker should finish an item with only the work that is left."""
+    bucket_brigade = importlib.import_module("examples.bucket_brigade.model")
+    scenario = bucket_brigade.BucketBrigadeScenario(speeds=(1, 2), n_stations=4)
+    model = bucket_brigade.BucketBrigade(scenario)
+    first, second = model.workers
+
+    # The second worker starts at station 1, and needs 1.5 for three stations.
+    # The first worker is then halfway station 1, with 2.5 of the 4 stations left.
+    model.run_until(1.5)
+    assert model.finish_times == [1.5]
+    assert second.takeovers == [1.5 / 4]
+    assert (first.position, second.position) == (0, 1.5 / 4)
+
+    model.run_until(1.5 + 2.5 / 2)
+    assert model.finish_times == [1.5, 2.75]
+
+
+def test_bucket_brigade_takeover_when_a_station_is_just_done():
+    """An item should also change hands at the exact time its station is done."""
+    bucket_brigade = importlib.import_module("examples.bucket_brigade.model")
+    scenario = bucket_brigade.BucketBrigadeScenario(speeds=(2, 1), n_stations=4)
+    model = bucket_brigade.BucketBrigade(scenario)
+
+    # The second worker finishes items at times 3 and 4. The first worker starts
+    # a new item at time 3, and is done with two stations at time 4.
+    model.run_until(4)
+    assert model.finish_times == [3, 4]
+    assert model.workers[1].takeovers == [3 / 4, 2 / 4]
+
+
+@pytest.mark.parametrize("speeds", [(3, 2, 1), (2, 2, 2), (1, 1, 1, 1)])
+def test_bucket_brigade_workers_never_share_a_station(speeds):
+    """Workers should stay in order with one per station, also if they are blocked."""
+    bucket_brigade = importlib.import_module("examples.bucket_brigade.model")
+    scenario = bucket_brigade.BucketBrigadeScenario(speeds=speeds, n_stations=5)
+    model = bucket_brigade.BucketBrigade(scenario)
+
+    for _ in range(200):
+        model.run_for(0.25)
+        # A new item can wait in front of the line, at station -1
+        stations = [worker.item.station for worker in model.workers]
+        assert stations == sorted(set(stations))
+        assert all(worker.is_busy or worker.is_waiting for worker in model.workers)
+
+
+@pytest.mark.parametrize(
+    ("parameters", "message"),
+    [
+        ({"speeds": ()}, "positive, finite"),
+        ({"speeds": (1, 0)}, "positive, finite"),
+        ({"speeds": (1, float("nan"))}, "positive, finite"),
+        ({"speeds": (1, float("inf"))}, "positive, finite"),
+        ({"n_stations": 2}, "3 workers need at least as many stations"),
+    ],
+)
+def test_bucket_brigade_rejects_invalid_parameters(parameters, message):
+    """Parameters without a working line should raise a clear error."""
+    bucket_brigade = importlib.import_module("examples.bucket_brigade.model")
+    scenario = bucket_brigade.BucketBrigadeScenario(**parameters)
+    with pytest.raises(ValueError, match=message):
+        bucket_brigade.BucketBrigade(scenario)
+
+
+@pytest.mark.parametrize(("speeds", "n_stations"), [((3, 2, 1), 40), ((1, 2, 3), 3)])
+def test_bucket_brigade_path_includes_waiting(speeds, n_stations):
+    """Between two points of a path, a worker should work at full speed or wait."""
+    bucket_brigade = importlib.import_module("examples.bucket_brigade.model")
+    scenario = bucket_brigade.BucketBrigadeScenario(
+        speeds=speeds, n_stations=n_stations
+    )
+    model = bucket_brigade.BucketBrigade(scenario)
+    model.run_until(200)
+
+    for worker in model.workers:
+        for (start, before), (end, after) in zip(worker.path, worker.path[1:]):
+            if end > start:
+                at_full_speed = worker.speed * (end - start) / scenario.n_stations
+                assert after - before == pytest.approx(0) or (
+                    after - before == pytest.approx(at_full_speed)
+                )
