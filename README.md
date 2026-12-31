@@ -177,6 +177,10 @@ A continuous double-auction market with zero-intelligence traders. Buyers and se
 
 A production line that balances itself. Workers take over unfinished items from the worker behind them, and if they are ordered from slowest to fastest, the split of the work settles without any planning. It uses Mesa's experimental actions to pass interrupted work from one agent to another.
 
+### [Adaptive Pathways](https://github.com/mesa/mesa-examples/tree/main/examples/adaptive_pathways)
+
+A town along a rising river that doesn't know when to raise its dike or subsidise its households. It splits a running model at every decision, and learns from the branches when to do what, as in Dynamic Adaptive Policy Pathways.
+
 ### [Tram Route Model](https://github.com/mesa/mesa-examples/tree/main/examples/tram_model)
 
 Demonstrates continuous motion with scheduled events: a tram accelerates, coasts, brakes and dwells its way along a route, with every transition solved for analytically and scheduled on the event queue rather than polled for on each tick.

@@ -1,0 +1,2 @@
+mesa @ git+https://github.com/mesa/mesa.git@262a8940
+numpy
