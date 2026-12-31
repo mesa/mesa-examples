@@ -4,6 +4,7 @@ from mesa.visualization import (
     SpaceRenderer,
     make_plot_component,
 )
+from mesa.visualization.components import AgentPortrayalStyle
 from mesa.visualization.user_param import (
     Slider,
 )
@@ -14,12 +15,11 @@ COLORS = {"Fine": "#00AA00", "On Fire": "#880000", "Burned Out": "#000000"}
 def forest_fire_portrayal(tree):
     if tree is None:
         return
-    portrayal = {"Shape": "rect", "w": 1, "h": 1, "Filled": "true", "Layer": 0}
-    (x, y) = (tree.cell.coordinate[i] for i in (0, 1))
-    portrayal["x"] = x
-    portrayal["y"] = y
-    portrayal["color"] = COLORS[tree.condition]
-    return portrayal
+    # Slightly overlap adjacent squares to avoid gaps on the default
+    # 100x100 grid. Revisit this if the grid or figure dimensions change.
+    return AgentPortrayalStyle(
+        color=COLORS[tree.condition], marker="s", size=14, linewidths=0
+    )
 
 
 def post_process_space(ax):
