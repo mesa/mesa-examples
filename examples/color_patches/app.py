@@ -8,6 +8,7 @@ from mesa.visualization import (
     SolaraViz,
     SpaceRenderer,
 )
+from mesa.visualization.components import AgentPortrayalStyle
 from mesa.visualization.user_param import (
     Slider,
 )
@@ -45,14 +46,11 @@ def color_patch_draw(cell):
 
     :param cell:  the cell in the simulation
 
-    :return: the portrayal dictionary.
+    :return: the portrayal style.
     """
     if cell is None:
         return
-    return {
-        "color": _COLORS[cell.state],
-        "size": 100,
-    }
+    return AgentPortrayalStyle(color=_COLORS[cell.state], size=100)
 
 
 model = ColorPatches()
