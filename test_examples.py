@@ -36,6 +36,47 @@ def get_models(directory):
     return models
 
 
+@pytest.mark.parametrize(
+    "model_name",
+    ["color_patches", "hex_ant", "dining_philosophers", "aco_tsp"],
+)
+def test_model_rng_reproducibility(model_name):
+    """Models should produce reproducible RNG states when given the same seed."""
+    if model_name == "color_patches":
+        module = importlib.import_module("examples.color_patches.color_patches.model")
+
+        def create_model(seed):
+            return module.ColorPatches(rng=seed)
+    elif model_name == "hex_ant":
+        module = importlib.import_module("examples.hex_ant.model")
+
+        def create_model(seed):
+            return module.AntForaging(rng=seed)
+    elif model_name == "dining_philosophers":
+        module = importlib.import_module(
+            "examples.dining_philosophers.dining_philosophers.model"
+        )
+
+        def create_model(seed):
+            return module.DiningPhilosophersModel(rng=seed)
+    else:
+        module = importlib.import_module("examples.aco_tsp.aco_tsp.model")
+
+        def create_model(seed):
+            graph = module.TSPGraph.from_random(20, seed=0)
+            return module.AcoTspModel(rng=seed, tsp_graph=graph)
+
+    first = create_model(42)
+    second = create_model(42)
+    different = create_model(123)
+
+    for model in (first, second, different):
+        model.run_for(10)
+
+    assert first.random.getstate() == second.random.getstate()
+    assert first.random.getstate() != different.random.getstate()
+
+
 def test_aco_tsp_tours_visit_every_city_once():
     """Every tour should be complete, also after the first step."""
     aco_tsp = importlib.import_module("examples.aco_tsp.aco_tsp.model")
