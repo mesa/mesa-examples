@@ -1,4 +1,4 @@
-mesa[viz]>=3.5.3
+mesa[viz]>=4.0.0a1
 networkx
 numpy
 pandas
