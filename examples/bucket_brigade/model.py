@@ -13,7 +13,7 @@ from itertools import accumulate, permutations
 from math import inf
 
 from mesa import Model
-from mesa.experimental.scenarios import Scenario
+from mesa.scenarios import Scenario
 
 try:
     from .agents import Item, Worker

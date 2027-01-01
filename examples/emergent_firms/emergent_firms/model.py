@@ -4,7 +4,7 @@ import mesa
 import numpy as np
 import pandas as pd
 from mesa.experimental.meta_agents import MetaAgents
-from mesa.experimental.scenarios import Scenario
+from mesa.scenarios import Scenario
 
 from .agents import Firm, Worker
 
