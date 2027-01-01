@@ -36,6 +36,27 @@ def get_models(directory):
     return models
 
 
+def test_aco_tsp_preserves_input_graph():
+    """Models start with the supplied pheromone levels and update their own trails."""
+    aco_tsp = importlib.import_module("examples.aco_tsp.aco_tsp.model")
+    graph = aco_tsp.TSPGraph.from_random(5, seed=10)
+    u, v = next(iter(graph.g.edges))
+    graph.g[u][v]["pheromone"] = 0.25
+    initial_edges = {edge: data.copy() for edge, data in graph.g.edges.items()}
+
+    first = aco_tsp.AcoTspModel(num_agents=1, tsp_graph=graph)
+    assert dict(graph.g.edges) == initial_edges
+    second = aco_tsp.AcoTspModel(num_agents=1, tsp_graph=graph)
+    assert dict(graph.g.edges) == initial_edges
+    assert dict(first.grid.G.edges) == initial_edges
+    assert dict(second.grid.G.edges) == initial_edges
+
+    first.run_for(1)
+    assert dict(first.grid.G.edges) != initial_edges
+    assert dict(graph.g.edges) == initial_edges
+    assert dict(second.grid.G.edges) == initial_edges
+
+
 def test_aco_tsp_tours_visit_every_city_once():
     """Every tour should be complete, also after the first step."""
     aco_tsp = importlib.import_module("examples.aco_tsp.aco_tsp.model")
