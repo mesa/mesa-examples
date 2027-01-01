@@ -1,5 +1,7 @@
 import importlib
+import inspect
 import os
+import re
 from unittest.mock import Mock
 
 import pytest
@@ -57,6 +59,40 @@ def test_model_steps(model_class):
     model = model_class()  # Assume no arguments are needed
     model.run_for(10)
     assert model.time == 10.0
+
+
+def _as_text(model):
+    """Return the public attributes of the model and its agents as text."""
+    found = []
+    for item in [model, *model.agents]:
+        values = {k: v for k, v in vars(item).items() if not k.startswith("_")}
+        values["cell"] = getattr(item, "cell", None)
+        values["position"] = getattr(item, "position", None)
+        # Two objects never have the same address
+        found.append({k: re.sub(r" at 0x\w+", "", repr(v)) for k, v in values.items()})
+    return found
+
+
+@pytest.mark.parametrize("model_class", get_models("examples"))
+def test_same_seed_gives_same_run(model_class, request):
+    """All random numbers should come from the seed of the model."""
+    if isinstance(model_class, Exception):
+        pytest.skip("test_model_steps reports that it can't be imported")
+    parameters = inspect.signature(model_class).parameters
+    if "rng" in parameters:
+        models = [model_class(rng=42) for _ in range(2)]
+    elif "scenario" in parameters:
+        scenario_class = type(model_class().scenario)
+        models = [model_class(scenario=scenario_class(rng=42)) for _ in range(2)]
+    else:
+        pytest.skip("the model doesn't take a seed")
+    if model_class.__name__ in ("BoltzmannWealthModelNetwork", "EmperorModel"):
+        # Remove these once #597 and #463 are merged
+        request.applymarker(pytest.mark.xfail(reason="doesn't use the seed everywhere"))
+
+    for model in models:
+        model.run_for(10)
+    assert _as_text(models[0]) == _as_text(models[1])
 
 
 def test_aco_tsp_stops_at_max_steps():
