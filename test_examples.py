@@ -2,6 +2,7 @@ import importlib
 import os
 from unittest.mock import Mock
 
+import networkx as nx
 import pytest
 from mesa import Model
 
@@ -68,6 +69,26 @@ def test_aco_tsp_tours_visit_every_city_once():
             assert sorted(tour) == sorted(model.grid.G.nodes)
             length = sum(model.grid.G[a][b]["distance"] for a, b in zip(tour, tour[1:]))
             assert ant.tsp_distance == pytest.approx(length)
+
+
+@pytest.mark.parametrize("tour", [[1, 2, 3], [3, 2, 1]])
+def test_aco_tsp_pheromone_on_undirected_graph(tour):
+    """An ant should leave the same trail whichever way it walks an edge."""
+    aco_tsp = importlib.import_module("examples.aco_tsp.aco_tsp.model")
+    g = nx.Graph()
+    for city, pos in {1: (0, 0), 2: (3, 4), 3: (6, 0)}.items():
+        g.add_node(city, pos=pos)
+    g.add_edges_from([(1, 2), (1, 3), (2, 3)])
+    graph = aco_tsp.TSPGraph(g, pheromone_init=0.0)
+    model = aco_tsp.AcoTspModel(num_agents=1, tsp_graph=graph)
+    ant = next(iter(model.agents))
+    ant.tsp_solution = tour
+    ant.tsp_distance = 10
+
+    model.update_pheromone(q=100)
+
+    pheromone = nx.get_edge_attributes(model.grid.G, "pheromone")
+    assert pheromone == {(1, 2): 10, (1, 3): 0, (2, 3): 10}
 
 
 @pytest.mark.parametrize("model_class", get_models("examples"))

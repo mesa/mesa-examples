@@ -209,18 +209,16 @@ class AcoTspModel(mesa.Model):
     def update_pheromone(self, q: float = 100, ro: float = 0.5):
         # tau_ij(t+1) = (1-ro)*tau_ij(t) + delta_tau_ij(t)
         # delta_tau_ij(t) = sum_k^M {Q/L^k} * I[i,j \in T^k]
-        delta_tau_ij = {}
-        for k, agent in enumerate(self.agents):
-            delta_tau_ij[k] = agent.calculate_pheromone_delta(q)
-
-        for i, j in self.grid.G.edges():
+        graph = self.grid.G
+        for i, j in graph.edges():
             # Evaporate
-            tau_ij = (1 - ro) * self.grid.G[i][j]["pheromone"]
-            # Add ant's contribution
-            for _, delta_tau_ij_k in delta_tau_ij.items():
-                tau_ij += delta_tau_ij_k.get((i, j), 0.0)
+            graph[i][j]["pheromone"] *= 1 - ro
 
-            self.grid.G[i][j]["pheromone"] = tau_ij
+        for ant in self.agents:
+            # Add ant's contribution
+            # In an undirected graph, graph[i][j] and graph[j][i] are the same edge
+            for (i, j), delta in ant.calculate_pheromone_delta(q).items():
+                graph[i][j]["pheromone"] += delta
 
     def step(self):
         """A model step. Used for activating the agents and collecting data."""
