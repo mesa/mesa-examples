@@ -1,4 +1,5 @@
 import importlib
+import math
 import os
 import random
 
@@ -125,3 +126,34 @@ def test_rainfall_raindrops_flow_out_at_every_edge():
         assert raindrop.is_at_boundary, pos
 
     assert model.outflow == len(edges)
+
+
+def test_population_people_stay_near_their_cell():
+    """Everyone in the raster gets a place in their own cell, also after moving."""
+    from gis.population.population.model import Person, Population  # noqa: PLC0415
+
+    model = Population()
+    layer = model.space.population_layer
+    people = model.agents_by_type[Person]
+    # Nobody lives in the lake, so nobody should be left out
+    assert len(people) == sum(math.ceil(max(cell.population, 0)) for cell in layer)
+
+    for _ in range(2):
+        for person in people:
+            x, y = person.img_coord
+            center_x, center_y = layer.cells[x][y].xy
+            assert abs(person.geometry.x - center_x) <= 0.51 * layer.resolution[0]
+            assert abs(person.geometry.y - center_y) <= 0.51 * layer.resolution[1]
+        model.run_for(1)
+
+
+def test_rainfall_raindrops_are_drawn_in_their_cell():
+    """The position of a raindrop on the map is the center of its cell."""
+    from gis.rainfall.rainfall.model import RaindropAgent, Rainfall  # noqa: PLC0415
+
+    model = Rainfall(rain_rate=0)
+    layer = model.space.raster_layer
+    for pos in [(0, 0), (layer.width - 1, 0), (20, layer.height - 1)]:
+        raindrop = RaindropAgent(model, pos)
+        x, y = pos
+        assert raindrop.geometry.coords[0] == pytest.approx(layer.cells[x][y].xy)
