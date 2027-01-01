@@ -2,6 +2,7 @@ import solara
 from matplotlib.figure import Figure
 from mesa.visualization import Slider, SolaraViz, make_plot_component
 from mesa.visualization.utils import update_counter
+
 try:
     from .model import TramScenario, TransitSystem
     from .utils import (
