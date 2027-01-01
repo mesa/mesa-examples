@@ -177,7 +177,8 @@ class AcoTspModel(mesa.Model):
         self.num_cities = tsp_graph.num_cities
         self.all_cities = set(range(self.num_cities))
         self.max_steps = max_steps
-        self.grid = Network(tsp_graph.g, random=self.random)
+        # Mesa 4.0.0a3's Network uses the supplied graph directly.
+        self.grid = Network(tsp_graph.g.copy(), random=self.random)
 
         for _ in range(self.num_agents):
             agent = AntTSP(model=self, alpha=ant_alpha, beta=ant_beta)
@@ -190,8 +191,6 @@ class AcoTspModel(mesa.Model):
         self.best_path = None
         self.best_distance = float("inf")
         self.best_distance_iter = float("inf")
-        # Re-initialize pheromone levels
-        tsp_graph._add_edge_properties()
 
         self.datacollector = mesa.datacollection.DataCollector(
             model_reporters={
