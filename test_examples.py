@@ -70,6 +70,21 @@ def test_aco_tsp_tours_visit_every_city_once():
             assert ant.tsp_distance == pytest.approx(length)
 
 
+def test_bus_line_interrupts_boarding_when_the_bus_leaves():
+    """A boarding cut off by the departure leaves the passenger at the stop."""
+    bus_line = importlib.import_module("examples.bus_line.model")
+    scenario = bus_line.BusLineScenario(
+        dwell_time=2.0, boarding_time=3.0, arrival_rate=0.1, rng=1
+    )
+    model = bus_line.BusLine(scenario=scenario)
+    model.run_until(600.0)
+    assert model.bus.stops_served > 0
+    assert model.left_behind > 0
+    # Boarding takes longer than the doors stay open, so nobody gets on.
+    assert model.delivered == 0
+    assert not model.bus.riders
+
+
 @pytest.mark.parametrize("model_class", get_models("examples"))
 def test_model_steps(model_class):
     if isinstance(model_class, Exception):
