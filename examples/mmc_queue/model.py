@@ -55,7 +55,7 @@ class MMcQueue(Model):
         # Schedule stochastic arrivals
         self.schedule_recurring(
             self._customer_arrival,
-            Schedule(
+            schedule=Schedule(
                 interval=lambda m, time=None: m.rng.exponential(
                     1.0 / m.scenario.arrival_rate
                 ),
