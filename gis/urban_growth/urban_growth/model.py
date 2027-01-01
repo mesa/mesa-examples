@@ -1,7 +1,6 @@
 from pathlib import Path
 
 import mesa
-import numpy as np
 from mesa import DataCollector
 
 from .space import City
@@ -22,8 +21,9 @@ class UrbanGrowth(mesa.Model):
         slope_coefficient=50,
         critical_slope=25,
         road_influence=False,
+        rng=None,
     ):
-        super().__init__()
+        super().__init__(rng=rng)
         self.world_width = world_width
         self.world_height = world_height
         self.max_coefficient = max_coefficient
@@ -99,7 +99,7 @@ class UrbanGrowth(mesa.Model):
         for cell in self.space.raster_layer:
             if (
                 int(cell.slope) != -9999
-                and np.random.uniform() >= prob_to_build[int(cell.slope)]
+                and self.rng.uniform() >= prob_to_build[int(cell.slope)]
             ) or (cell.excluded == 0.0):
                 cell.suitable = False
             else:
@@ -119,8 +119,8 @@ class UrbanGrowth(mesa.Model):
         i = 0
         while i < self.dispersion_value:
             i += 1
-            w = np.random.randint(self.world_width)
-            h = np.random.randint(self.world_height)
+            w = self.rng.integers(self.world_width)
+            h = self.rng.integers(self.world_height)
             random_cell = self.space.raster_layer.cells[w][h]
             if (not random_cell.urban) and random_cell.suitable:
                 random_cell.urban = True
