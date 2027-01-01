@@ -144,6 +144,25 @@ def test_hotelling_reproducibility(mode, consumer_preferences):
     assert df1.equals(df2)
 
 
+def test_termites_on_a_grid_full_of_wood_chips():
+    """Termites should give up without a free spot, and move off the chips once there is one."""
+    termites = importlib.import_module("examples.termites.termites.model")
+    model = termites.TermiteModel(
+        num_termites=10, width=32, height=32, wood_chip_density=1, rng=42
+    )
+    model.run_for(3)
+
+    assert model.time == 3
+    assert model.grid.woodcell.sum() == 32 * 32
+
+    # Clear alternating rows, so that every termite has a free spot nearby
+    model.grid.woodcell[::2] = False
+    model.run_for(1)
+
+    assert not any(termite.cell.woodcell for termite in model.agents)
+    assert model.grid.woodcell.sum() == 32 * 32 / 2
+
+
 @pytest.mark.parametrize("speeds", [(1, 2, 3), (1, 1.5), (1, 1.2, 1.4, 1.6, 1.8)])
 def test_bucket_brigade_balances_itself(speeds):
     """Workers ordered from slowest to fastest should settle at the balance points."""
