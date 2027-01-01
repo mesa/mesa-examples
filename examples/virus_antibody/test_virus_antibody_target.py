@@ -44,8 +44,6 @@ def test_antibody_finds_a_new_target_when_its_virus_is_destroyed():
 
     other_antibody.lt_memory.append(near_virus.dna)
     other_antibody.engage_virus(near_virus)
-    # The model doesn't keep removed agents, so this test shouldn't either
-    del near_virus
 
     antibody.step()
     assert antibody.target() is far_virus

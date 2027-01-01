@@ -72,7 +72,7 @@ class AntibodyAgent(CellularAgent):
         ]
 
         # Another antibody may have destroyed the target in the meantime
-        if self.target is not None and self.target() is None:
+        if self.target is not None and getattr(self.target(), "space", None) is None:
             self.target = None
 
         # Acquire a virus target if we don't already have one
