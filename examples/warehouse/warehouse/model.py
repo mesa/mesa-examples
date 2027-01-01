@@ -172,7 +172,7 @@ class WarehouseModel(mesa.Model):
             return
 
         for robot in list(self.robots):
-            agent_list = self.agents_by_type[InventoryAgent].to_list()
+            agent_list = list(self.agents_by_type[InventoryAgent])
 
             if robot.status == "open":
                 item = self.random.choice(agent_list)

@@ -52,9 +52,6 @@ class MMcQueue(Model):
             for _ in range(self.scenario.n_servers)
         ]
 
-        # Disable default step schedule — pure DES
-        self._default_schedule.cancel()
-
         # Schedule stochastic arrivals
         self.schedule_recurring(
             self._customer_arrival,

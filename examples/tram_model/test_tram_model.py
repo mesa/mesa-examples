@@ -90,7 +90,7 @@ def test_tram_model():
     assert (recorded["unique_id"] == model.tram.unique_id).all()
     assert recorded["position"].iloc[-1] == pytest.approx(model.route[-1])
 
-    model.remove_all_agents()
+    model.agents.do("remove")
 
     del model
     gc.collect()

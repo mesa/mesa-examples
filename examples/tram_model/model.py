@@ -70,7 +70,7 @@ class TransitSystem(Model):
 
         self.recorder = Recorder(self)
         tram_state = self.states.track_agents(
-            self.agents, "tram_data", ["position", "speed", "acceleration"]
+            self.agents, "tram_data", fields=["position", "speed", "acceleration"]
         )
         self.tram_data = self.recorder.record(tram_state)
 

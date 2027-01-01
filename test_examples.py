@@ -37,6 +37,27 @@ def get_models(directory):
     return models
 
 
+def test_aco_tsp_preserves_input_graph():
+    """Models start with the supplied pheromone levels and update their own trails."""
+    aco_tsp = importlib.import_module("examples.aco_tsp.aco_tsp.model")
+    graph = aco_tsp.TSPGraph.from_random(5, seed=10)
+    u, v = next(iter(graph.g.edges))
+    graph.g[u][v]["pheromone"] = 0.25
+    initial_edges = {edge: data.copy() for edge, data in graph.g.edges.items()}
+
+    first = aco_tsp.AcoTspModel(num_agents=1, tsp_graph=graph)
+    assert dict(graph.g.edges) == initial_edges
+    second = aco_tsp.AcoTspModel(num_agents=1, tsp_graph=graph)
+    assert dict(graph.g.edges) == initial_edges
+    assert dict(first.grid.G.edges) == initial_edges
+    assert dict(second.grid.G.edges) == initial_edges
+
+    first.run_for(1)
+    assert dict(first.grid.G.edges) != initial_edges
+    assert dict(graph.g.edges) == initial_edges
+    assert dict(second.grid.G.edges) == initial_edges
+
+
 def test_aco_tsp_tours_visit_every_city_once():
     """Every tour should be complete, also after the first step."""
     aco_tsp = importlib.import_module("examples.aco_tsp.aco_tsp.model")
@@ -160,6 +181,25 @@ def test_hex_ant_walks_randomly_on_flat_ground():
 
     # each neighbor gets about 1/6 of the 5,000 moves
     assert all(0.12 < count / sum(moves) < 0.22 for count in moves)
+
+
+def test_termites_on_a_grid_full_of_wood_chips():
+    """Termites should give up without a free spot, and move off the chips once there is one."""
+    termites = importlib.import_module("examples.termites.termites.model")
+    model = termites.TermiteModel(
+        num_termites=10, width=32, height=32, wood_chip_density=1, rng=42
+    )
+    model.run_for(3)
+
+    assert model.time == 3
+    assert model.grid.woodcell.sum() == 32 * 32
+
+    # Clear alternating rows, so that every termite has a free spot nearby
+    model.grid.woodcell[::2] = False
+    model.run_for(1)
+
+    assert not any(termite.cell.woodcell for termite in model.agents)
+    assert model.grid.woodcell.sum() == 32 * 32 / 2
 
 
 @pytest.mark.parametrize("speeds", [(1, 2, 3), (1, 1.5), (1, 1.2, 1.4, 1.6, 1.8)])
