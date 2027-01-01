@@ -7,7 +7,7 @@ and run_until — no step() needed.
 from collections import deque
 
 from mesa import Model
-from mesa.experimental.scenarios import Scenario
+from mesa.scenarios import Scenario
 from mesa.time import Schedule
 
 try:

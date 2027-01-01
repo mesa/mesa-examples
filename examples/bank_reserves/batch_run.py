@@ -17,7 +17,8 @@ from typing import Any
 
 import pandas as pd
 from bank_reserves.model import BankReservesModel
-from mesa.experimental.scenarios import RunConfiguration, Scenario, run_scenarios
+from mesa.experimental.scenarios import RunConfiguration, run_scenarios
+from mesa.scenarios import Scenario
 
 DEFAULT_PARAMS: dict[str, list[Any]] = {
     "init_people": [25, 100],
