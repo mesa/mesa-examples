@@ -1,6 +1,7 @@
 import importlib
 import inspect
 import os
+import random
 import re
 from unittest.mock import Mock
 
@@ -107,8 +108,8 @@ def test_same_seed_gives_same_run(model_class, request):
         models = [model_class(scenario=scenario_class(rng=42)) for _ in range(2)]
     else:
         pytest.skip("the model doesn't take a seed")
-    if model_class.__name__ in ("BoltzmannWealthModelNetwork", "EmperorModel"):
-        # Remove these once #597 and #463 are merged
+    if model_class.__name__ == "BoltzmannWealthModelNetwork":
+        # Remove this once #597 is merged
         request.applymarker(pytest.mark.xfail(reason="doesn't use the seed everywhere"))
 
     for model in models:
@@ -199,6 +200,30 @@ def test_hotelling_reproducibility(mode, consumer_preferences):
     df1 = m1.datacollector.get_model_vars_dataframe()
     df2 = m2.datacollector.get_model_vars_dataframe()
     assert df1.equals(df2)
+
+
+@pytest.mark.parametrize("homophily", [False, True])
+def test_emperor_dilemma_seeded_initialization(homophily):
+    """The model seed determines each cell's private belief and conviction."""
+    emperor = importlib.import_module("examples.emperor_dilemma.model")
+
+    def initial_state(model_seed, global_seed):
+        random.seed(global_seed)
+        model = emperor.EmperorModel(
+            width=10, height=10, homophily=homophily, rng=model_seed
+        )
+        return {
+            agent.cell.coordinate: (agent.private_belief, agent.conviction)
+            for agent in model.agents
+        }
+
+    original_state = random.getstate()
+    try:
+        initial = initial_state(model_seed=42, global_seed=1)
+        assert initial == initial_state(model_seed=42, global_seed=2)
+        assert initial != initial_state(model_seed=43, global_seed=1)
+    finally:
+        random.setstate(original_state)
 
 
 def test_termites_on_a_grid_full_of_wood_chips():
