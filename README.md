@@ -46,6 +46,10 @@ Table of Contents
 
 ## Grid Space Examples
 
+### [Cholera Voronoi Model](https://github.com/mesa/mesa-examples/tree/main/examples/cholera_voronoi)
+
+A John Snow cholera outbreak model on a `VoronoiGrid`, where each cell is the catchment area of a water pump and agents move between cells and spread contamination.
+
 ### [Bank Reserves Model](https://github.com/mesa/mesa-examples/blob/main/examples/bank_reserves)
 
 A highly abstracted, simplified model of an economy, with only one type of agent and a single bank representing all banks in an economy.
