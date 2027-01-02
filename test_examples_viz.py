@@ -12,11 +12,11 @@ controls give the model and the absence of an error after Reset.
 """
 
 import runpy
+from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
-from collections.abc import Callable
 
 import pytest
 from mesa import Model
