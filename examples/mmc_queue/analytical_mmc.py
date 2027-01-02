@@ -1,6 +1,3 @@
-from math import factorial
-
-
 def analytical_mmc(arrival_rate, service_rate, c):
     """Compute analytical M/M/c steady-state metrics using the Erlang C formula.
 
@@ -13,11 +10,12 @@ def analytical_mmc(arrival_rate, service_rate, c):
 
     a = arrival_rate / service_rate  # offered load
 
-    sum_terms = sum(a**k / factorial(k) for k in range(c))
-    last_term = (a**c / factorial(c)) * (1 / (1 - rho))
-    p0 = 1.0 / (sum_terms + last_term)
-
-    erlang_c = (a**c / factorial(c)) * (1 / (1 - rho)) * p0
+    # Compute Erlang B recursively to avoid overflowing a**c and c!.
+    erlang_b = 1.0
+    for servers in range(1, c + 1):
+        offered = a * erlang_b
+        erlang_b = offered / (servers + offered)
+    erlang_c = erlang_b / (1 - rho + rho * erlang_b)
 
     return {
         "utilization": rho,
