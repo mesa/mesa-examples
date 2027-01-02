@@ -180,3 +180,7 @@ A production line that balances itself. Workers take over unfinished items from 
 ### [Tram Route Model](https://github.com/mesa/mesa-examples/tree/main/examples/tram_model)
 
 Demonstrates continuous motion with scheduled events: a tram accelerates, coasts, brakes and dwells its way along a route, with every transition solved for analytically and scheduled on the event queue rather than polled for on each tick.
+
+### [Campus Service Queue](https://github.com/mesa/mesa-examples/tree/main/examples/campus_service_queue)
+
+Students wait for service and leave when their patience reaches zero. This example demonstrates adaptive patience rates and event-driven abandonment using `ContinuousValue`, without polling.
