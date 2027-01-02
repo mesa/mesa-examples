@@ -7,28 +7,25 @@ alone.
 
 Each example is opened once, then either one control is moved before Reset or
 Reset is pressed untouched. The assertions only look at the parameters that
-differed between the controls and the model before #573.
+differed between the controls and the model before #573, plus the seed the
+controls give the model and the absence of an error after Reset.
 """
 
 import runpy
-import sys
-from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import pytest
+from mesa import Model
 
 matplotlib = pytest.importorskip("matplotlib")
 matplotlib.use("Agg")
 pytest.importorskip("altair")
-pytest.importorskip("solara")
-
-import ipyvuetify as vw
-import solara
-from matplotlib import pyplot as plt
-from mesa import Model
+solara = pytest.importorskip("solara")
+vw = pytest.importorskip("ipyvuetify")
+plt = pytest.importorskip("matplotlib.pyplot")
 
 REPO_ROOT = Path(__file__).resolve().parent
 EXAMPLES_ROOT = REPO_ROOT / "examples"
@@ -45,12 +42,10 @@ class ExampleCase:
     #: what read() reports about a model, limited to the parameters of #573
     read: Callable[[Any], dict[str, Any]]
     #: the control moved before Reset, and the value it is set to
-    control: str | None = None
-    value: Any = None
+    control: str
+    value: Any
     #: read() values expected after moving the control
     changed: dict[str, Any] = field(default_factory=dict)
-    #: models that seed a generator must start the same one after Reset
-    rng: Callable[[Any], Any] | None = None
 
 
 CASES = [
@@ -67,7 +62,6 @@ CASES = [
         control="Number of agents:",
         value=30,
         changed={"n": 30, "agents": 30},
-        rng=lambda m: m.rng.bit_generator.state,
     ),
     ExampleCase(
         name="aco_tsp",
@@ -117,7 +111,6 @@ CASES = [
         control="Fraction True Believers",
         value=0.5,
         changed={"fraction_true_believers": 0.5},
-        rng=lambda m: m.rng.bit_generator.state,
     ),
     ExampleCase(
         name="axelrod_culture",
@@ -133,7 +126,6 @@ CASES = [
         control="Features (F)",
         value=5,
         changed={"f": 5, "culture": 5},
-        rng=lambda m: m.rng.bit_generator.state,
     ),
     ExampleCase(
         name="conways_game_of_life_fast",
@@ -143,7 +135,6 @@ CASES = [
         control="Width",
         value=20,
         changed={"dimensions": (20, 50)},
-        rng=lambda m: m.rng.bit_generator.state,
     ),
     ExampleCase(
         name="virus_antibody",
@@ -165,27 +156,15 @@ CASES = [
         control="Number of antibodies",
         value=30,
         changed={"initial_antibody": 30},
-        rng=lambda m: m.rng.bit_generator.state,
     ),
 ]
 
 
-def _is_example_module(module):
-    path = getattr(module, "__file__", None)
-    if not path:
-        return False
-    try:
-        Path(path).resolve().relative_to(EXAMPLES_ROOT)
-    except ValueError:
-        return False
-    return True
-
-
-def _drop_example_modules(monkeypatch):
-    """Forget modules an earlier example imported as a top-level name like ``model``."""
-    for name, module in list(sys.modules.items()):
-        if "." not in name and _is_example_module(module):
-            monkeypatch.delitem(sys.modules, name)
+def _control_value(spec):
+    """The value a SolaraViz control starts with."""
+    if isinstance(spec, dict) and "value" in spec:
+        return spec["value"]
+    return spec
 
 
 def _record_models(monkeypatch):
@@ -210,41 +189,52 @@ def _set_slider(rc, label, value):
     slider.v_model = value
 
 
+def _assert_no_error_alert(rc):
+    """A renderer that raises shows an error alert and still builds the model."""
+    alerts = [w.widget for w in rc.find(vw.Alert)]
+    errors = [alert for alert in alerts if getattr(alert, "type", None) == "error"]
+    assert not errors, f"the app showed an error: {errors}"
+
+
 @contextmanager
 def _rendered_app(monkeypatch, case):
-    """Run an example's app.py with its directory on the path and render its page."""
+    """Run an example's app.py as part of the examples package and render its page."""
     directory = EXAMPLES_ROOT / case.name
     monkeypatch.chdir(directory)
-    monkeypatch.syspath_prepend(str(directory))
-    _drop_example_modules(monkeypatch)
-    created = _record_models(monkeypatch)
-    namespace = runpy.run_path(str(directory / "app.py"))
+    # The run name is package-qualified so the app's relative imports resolve to
+    # its own model; nothing has to be left on sys.path or cleaned out of
+    # sys.modules afterwards.
+    namespace = runpy.run_path(
+        str(directory / "app.py"), run_name=f"examples.{case.name}.app"
+    )
     assert "page" in namespace, f"{case.name} did not define `page`"
+    created = _record_models(monkeypatch)
     _, rc = solara.render(
         solara.AppLayout(children=[namespace["page"]]), handle_error=False
     )
     try:
-        yield created, rc
+        yield namespace, created, rc
     finally:
         rc.close()
         plt.close("all")
 
 
 def _open_and_reset(monkeypatch, case, control=None, value=None):
-    """Open the app, optionally move one control, press Reset, return both models."""
-    with _rendered_app(monkeypatch, case) as (created, rc):
+    """Open the app, optionally move one control, press Reset, return the models."""
+    with _rendered_app(monkeypatch, case) as (namespace, created, rc):
         assert len(created) == 1, "opening the page builds one model from the controls"
         if control is not None:
             _set_slider(rc, control, value)
         _button(rc, "Reset").click()
         assert len(created) == 2, "Reset builds a new model"
         assert created[1] is not created[0]
-    return created[0], created[1]
+        _assert_no_error_alert(rc)
+    return namespace, created[0], created[1]
 
 
 @pytest.mark.parametrize("case", CASES, ids=[case.name for case in CASES])
 def test_reset_uses_the_changed_control(monkeypatch, case):
-    first, second = _open_and_reset(monkeypatch, case, case.control, case.value)
+    _, first, second = _open_and_reset(monkeypatch, case, case.control, case.value)
 
     assert case.read(first) == case.startup
     assert case.read(second) == {**case.startup, **case.changed}
@@ -253,9 +243,11 @@ def test_reset_uses_the_changed_control(monkeypatch, case):
 @pytest.mark.parametrize("case", CASES, ids=[case.name for case in CASES])
 def test_untouched_reset_keeps_the_startup_parameters(monkeypatch, case):
     """Reset without changing controls keeps the parameters of #573 (issue #573)."""
-    first, second = _open_and_reset(monkeypatch, case)
+    namespace, first, second = _open_and_reset(monkeypatch, case)
 
     assert case.read(first) == case.startup
     assert case.read(second) == case.startup
-    if case.rng is not None:
-        assert case.rng(first) == case.rng(second)
+    seed = _control_value(namespace["model_params"].get("rng"))
+    if seed is not None:
+        assert first.scenario.seed_sequence.entropy == seed
+        assert second.scenario.seed_sequence.entropy == seed
