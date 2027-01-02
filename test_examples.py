@@ -323,6 +323,8 @@ def test_boltzmann_network_reproducibility():
     m1 = boltzmann.BoltzmannWealthModelNetwork(rng=42)
     m2 = boltzmann.BoltzmannWealthModelNetwork(rng=42)
     assert set(m1.G.edges) == set(m2.G.edges)
+    other_seed = boltzmann.BoltzmannWealthModelNetwork(rng=43)
+    assert set(m1.G.edges) != set(other_seed.G.edges)
 
     m1.run_for(10)
     m2.run_for(10)
