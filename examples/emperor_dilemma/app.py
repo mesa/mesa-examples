@@ -84,18 +84,26 @@ model_params = {
     "height": 25,
 }
 
-model = EmperorModel()
 
-renderer = SpaceRenderer(
-    model,
-    backend="matplotlib",
-).setup_agents(emperor_portrayal)
-renderer.post_process = post_process_space
-renderer.draw_agents()
+def make_renderer(model):
+    """Build the renderer for the session's model."""
+    renderer = SpaceRenderer(
+        model,
+        backend="matplotlib",
+    ).setup_agents(emperor_portrayal)
+    renderer.post_process = post_process_space
+    renderer.draw_agents()
+    return renderer
+
+
+def make_model(**params):
+    """Build the session's model from the values its controls show."""
+    return EmperorModel(**params)
+
 
 page = SolaraViz(
-    model,
-    renderer,
+    make_model,
+    make_renderer,
     components=[lineplot_component, CommandConsole],
     model_params=model_params,
     name="The Emperor's Dilemma",

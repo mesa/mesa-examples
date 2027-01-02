@@ -3,7 +3,10 @@ the drawing of the model representation on the canvas
 """
 
 # import webbrowser
-from color_patches.model import ColorPatches
+try:
+    from .color_patches.model import ColorPatches
+except ImportError:
+    from color_patches.model import ColorPatches
 from mesa.visualization import (
     SolaraViz,
     SpaceRenderer,
@@ -53,14 +56,18 @@ def color_patch_draw(cell):
     return AgentPortrayalStyle(color=_COLORS[cell.state], size=100)
 
 
-model = ColorPatches()
-# The old space drawer took draw_grid=False; hide the grid lines the renderer draws instead.
-renderer = (
-    SpaceRenderer(model, backend="matplotlib")
-    .setup_structure(alpha=0)
-    .setup_agents(color_patch_draw)
-)
-renderer.render()
+def make_renderer(model):
+    """Build the renderer for the session's model."""
+    # The old space drawer took draw_grid=False; hide the grid lines the renderer draws instead.
+    renderer = (
+        SpaceRenderer(model, backend="matplotlib")
+        .setup_structure(alpha=0)
+        .setup_agents(color_patch_draw)
+    )
+    renderer.render()
+    return renderer
+
+
 model_params = {
     "width": Slider(
         "Grid Width",
@@ -76,9 +83,15 @@ model_params = {
     ),
 }
 
+
+def make_model(**params):
+    """Build the session's model from the values its controls show."""
+    return ColorPatches(**params)
+
+
 page = SolaraViz(
-    model,
-    renderer,
+    make_model,
+    make_renderer,
     model_params=model_params,
     name="Color Patches",
 )

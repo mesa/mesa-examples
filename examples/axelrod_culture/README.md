@@ -8,7 +8,7 @@ Despite the local tendency toward convergence, stable cultural regions can persi
 
 ## How to Run
 
-To install the dependencies use pip and the requirements.txt in this directory:
+To install the dependencies use pip and the requirements.txt in this directory (uses Mesa main until a release includes factory support, mesa/mesa#5205):
 
     $ pip install -r requirements.txt
 

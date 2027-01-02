@@ -16,6 +16,14 @@ An agent's state represents its "opinion" and is shown by the color of the cell 
 * how sometimes a single opinion prevails
 * how some minority or fragmented opinions rapidly disappear
 
+## Installation
+
+```bash
+pip install -r requirements.txt
+```
+
+(Uses Mesa main until a release includes factory support, mesa/mesa#5205)
+
 ## How to Run
 
 To run the model interactively, run Solara in this directory. e.g.

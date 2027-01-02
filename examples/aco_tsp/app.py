@@ -2,7 +2,11 @@
 
 import networkx as nx
 import solara
-from aco_tsp.model import AcoTspModel, TSPGraph
+
+try:
+    from .aco_tsp.model import AcoTspModel, TSPGraph
+except ImportError:
+    from aco_tsp.model import AcoTspModel, TSPGraph
 from matplotlib.figure import Figure
 from mesa.visualization import SolaraViz, make_plot_component
 
@@ -32,8 +36,6 @@ model_params = {
         "step": 0.1,
     },
 }
-
-model = AcoTspModel()
 
 
 def make_graph(model):
@@ -66,8 +68,13 @@ def ant_level_distances(model):
     pass
 
 
+def make_model(**params):
+    """Build the session's model from the values its controls show."""
+    return AcoTspModel(**params)
+
+
 page = SolaraViz(
-    model,
+    make_model,
     components=[
         make_plot_component(["best_distance_iter", "best_distance"]),
         make_graph,

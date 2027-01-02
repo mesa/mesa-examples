@@ -60,10 +60,10 @@ The model parameters can be adjusted in real-time using the sliders.
 
 ## Installation
 
-To install the dependencies use `pip` to install `mesa[rec]`
+To install the dependencies use `pip` and the requirements.txt in this directory (uses Mesa main until a release includes factory support, mesa/mesa#5205):
 
 ```bash
-    $ pip install mesa[rec]
+    $ pip install -r requirements.txt
 ```
 
 ## Running the Example

@@ -9,6 +9,14 @@ As this model runs, more pheromone will be laid on better solutions, and less tr
 
 Here, we plot the best solution per iteration, the best solution so far in all iterations, and a graph representation where the edge width is proportional to the pheromone quantity.  You will quickly see most of the edges in the fully connected graph disappear and a subset of the paths emerge as reasonable candidates in the final TSP solution.
 
+## Installation
+
+```bash
+pip install -r requirements.txt
+```
+
+(Uses Mesa main until a release includes factory support, mesa/mesa#5205)
+
 ## How to run
 To launch the interactive visualization, run `solara run app.py` in this directory.  Tune the $\alpha$ and $\beta$ parameters to modify how much the pheromone and city proximity influence the ants' decisions, respectively.  See the Algorithm details section for more.
 

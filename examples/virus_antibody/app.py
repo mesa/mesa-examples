@@ -8,8 +8,13 @@ from mesa.visualization import (
     make_plot_component,
 )
 from mesa.visualization.components import AgentPortrayalStyle
-from virus_antibody.agents import AntibodyAgent, VirusAgent
-from virus_antibody.model import VirusAntibodyModel
+
+try:
+    from .virus_antibody.agents import AntibodyAgent, VirusAgent
+    from .virus_antibody.model import VirusAntibodyModel
+except ImportError:
+    from virus_antibody.agents import AntibodyAgent, VirusAgent
+    from virus_antibody.model import VirusAntibodyModel
 
 # Style and portrayals
 MARKER_CACHE = {}
@@ -46,8 +51,6 @@ def agent_portrayal(agent):
 
 
 # Setup model parameters for the visualization interface
-model = VirusAntibodyModel()
-
 model_params = {
     "rng": {
         "type": "InputText",
@@ -104,12 +107,22 @@ agents_lineplot_component = make_plot_component(
     post_process=post_process_lines,
 )
 
-renderer = SpaceRenderer(model, backend="matplotlib").setup_agents(agent_portrayal)
-renderer.render()
+
+def make_renderer(model):
+    """Build the renderer for the session's model."""
+    renderer = SpaceRenderer(model, backend="matplotlib").setup_agents(agent_portrayal)
+    renderer.render()
+    return renderer
+
+
+def make_model(**params):
+    """Build the session's model from the values its controls show."""
+    return VirusAntibodyModel(**params)
+
 
 page = SolaraViz(
-    model,
-    renderer,
+    make_model,
+    make_renderer,
     components=[agents_lineplot_component],
     model_params=model_params,
     name="Virus/Antibody",

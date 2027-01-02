@@ -15,8 +15,10 @@ The model tracks three key metrics:
 ## Installation
 
 ```bash
-pip install mesa matplotlib solara
+pip install -r requirements.txt
 ```
+
+(Uses Mesa main until a release includes factory support, mesa/mesa#5205)
 
 ## How to Run
 

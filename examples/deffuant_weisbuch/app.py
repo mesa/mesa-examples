@@ -2,7 +2,11 @@ import logging
 
 import matplotlib.pyplot as plt
 import solara
-from deffuant_weisbuch.model import DeffuantWeisbuchModel
+
+try:
+    from .deffuant_weisbuch.model import DeffuantWeisbuchModel
+except ImportError:
+    from deffuant_weisbuch.model import DeffuantWeisbuchModel
 from mesa.visualization import SolaraViz, make_plot_component
 from mesa.visualization.utils import update_counter
 
@@ -45,9 +49,12 @@ model_params = {
     },
 }
 
-# Initial Model Instance
-model = DeffuantWeisbuchModel(100, 0.2, 0.5)
 renderer = None
+
+
+def make_model(**params):
+    """Build the session's model from the values its controls show."""
+    return DeffuantWeisbuchModel(**params)
 
 
 def AgentTrajectoriesPlot(model):
@@ -97,8 +104,10 @@ ClusterCountPlot = make_plot_component("Cluster Count")
 #   solara run app.py
 # It will automatically update and display any changes made to this file.
 
+# The factory is called with the control values on startup and on Reset, so the
+# controls and the model cannot drift apart.
 page = SolaraViz(
-    model,
+    make_model,
     renderer=None,
     components=[
         OpinionTrajectoryPlot,

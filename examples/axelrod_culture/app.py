@@ -2,7 +2,11 @@ import hashlib
 
 import numpy as np
 import solara
-from axelrod_culture.model import AxelrodModel, number_of_cultural_regions
+
+try:
+    from .axelrod_culture.model import AxelrodModel, number_of_cultural_regions
+except ImportError:
+    from axelrod_culture.model import AxelrodModel, number_of_cultural_regions
 from matplotlib.figure import Figure
 from mesa.visualization import SolaraViz, make_plot_component
 
@@ -73,10 +77,14 @@ model_params = {
     },
 }
 
-model = AxelrodModel()
+
+def make_model(**params):
+    """Build the session's model from the values its controls show."""
+    return AxelrodModel(**params)
+
 
 page = SolaraViz(
-    model,
+    make_model,
     components=[make_culture_grid, RegionsPlot],
     model_params=model_params,
     name="Axelrod Culture Model",
