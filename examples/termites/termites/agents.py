@@ -60,13 +60,21 @@ class Termite(CellAgent):
             return False
 
     def get_away(self):
-        for _ in range(10):
-            new_cell = self.cell.neighborhood.select_random_cell()
-            if new_cell.is_empty:
-                self.cell = new_cell
-                if self.cell.woodcell:
-                    return self.get_away()
-                break
+        """Move through neighboring cells until reaching one without a wood chip.
+
+        Gives up after 1000 moves, as a crowded grid may have no such cell nearby.
+        """
+        for _ in range(1000):
+            for _ in range(10):
+                new_cell = self.cell.neighborhood.select_random_cell()
+                if new_cell.is_empty:
+                    self.cell = new_cell
+                    break
+            else:
+                return  # No empty neighbor found
+
+            if not self.cell.woodcell:
+                return
 
     def step(self):
         """Protocol which termite agent follows:
