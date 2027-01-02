@@ -1,4 +1,4 @@
-mesa[network]>=3.5
+mesa[network]>=4.0.0a2
 solara
 matplotlib
 altair

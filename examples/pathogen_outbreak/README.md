@@ -36,6 +36,23 @@ analyzing changes in infection, death and immunity rates.
 6. **Recovery** — after 10 steps of infection, agents recover to full
    immunity or die with the probability of 10%. Dead agents remain
    on the grid as red circles/squares(this is an intentional mechanic) as a visual indicator to assess how compliance affects the compliant as well as non-compliant groups.It is to be noted that dead agents block movement as well.
+7. **End of the outbreak** — when nobody is infected anymore, the model finishes that step, lifts quarantine and stops.
+
+## Run to completion
+
+From this example's directory, run the model until the outbreak ends:
+
+```python
+from pathogen_outbreak.model import PathogenModel
+
+model = PathogenModel(compliance=0.5, rng=42)
+while not model.stopped:
+    model.run_for(1)
+counts = model.datacollector.get_model_vars_dataframe()
+print(model.time, counts["infected"].max(), counts["dead"].iloc[-1])
+```
+
+A longer call such as `run_for(100)` also returns when the outbreak ends.
 
 ## Interesting Cases to Observe
 
