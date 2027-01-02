@@ -7,7 +7,13 @@ class Person(CellAgent):
     """
 
     def __init__(
-        self, model, cell, rumor_spread_chance=0.5, color=None, recovery_rate=0.0
+        self,
+        model,
+        cell,
+        rumor_spread_chance=0.5,
+        color=None,
+        recovery_rate=0.0,
+        skepticism=0.0,
     ):
         """
         Initialize a Person agent.
@@ -27,6 +33,7 @@ class Person(CellAgent):
         self.has_known_rumor_before = False  # Whether agent has EVER known the rumor
         self.rumor_spread_chance = rumor_spread_chance
         self.recovery_rate = recovery_rate
+        self.skepticism = skepticism
         self.just_recovered = False
         self.color = color if color is not None else self.random.choice(["red", "blue"])
 
@@ -51,7 +58,9 @@ class Person(CellAgent):
             # Attempt to spread rumor with probability rumor_spread_chance
             if (
                 not neighbor.knows_rumor
-                and self.random.random() < self.rumor_spread_chance
+                and not isinstance(neighbor, Debunker)
+                and self.random.random()
+                < self.rumor_spread_chance * (1 - neighbor.skepticism)
             ):
                 neighbor.knows_rumor = True
                 if not neighbor.has_known_rumor_before:
@@ -61,3 +70,18 @@ class Person(CellAgent):
             # these two lines must stay inside the `if neighbors:` block
             neighbor.times_heard += 1
             neighbor.times_heard_this_step += 1
+
+
+class Debunker(Person):
+    """Counter the rumor instead of spreading it."""
+
+    agent_type = "debunker"
+
+    def step(self):
+        neighbors = [agent for agent in self.cell.neighborhood.agents if agent != self]
+        if neighbors:
+            neighbor = self.random.choice(neighbors)
+            if neighbor.knows_rumor and self.random.random() < self.rumor_spread_chance:
+                neighbor.knows_rumor = False
+                neighbor.just_recovered = True
+                self.model.debunked_this_step += 1

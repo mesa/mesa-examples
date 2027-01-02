@@ -2,7 +2,7 @@ import mesa
 from mesa import Model
 from mesa.discrete_space import OrthogonalMooreGrid, OrthogonalVonNeumannGrid
 
-from .agent import Person
+from .agent import Debunker, Person
 
 
 class RumorMillModel(Model):
@@ -19,6 +19,9 @@ class RumorMillModel(Model):
         eight_neighborhood=False,
         rng=None,
         recovery_rate=0.0,
+        skepticism_mean=0.0,
+        fraction_debunkers=0.0,
+        forget_chance=None,
     ):
         """
         Initialize the Rumor Mill model.
@@ -35,7 +38,8 @@ class RumorMillModel(Model):
         self.number_of_agents = width * height
         self.know_rumor_ratio = know_rumor_ratio
         self.rumor_spread_chance = rumor_spread_chance
-        self.recovery_rate = recovery_rate
+        self.recovery_rate = recovery_rate if forget_chance is None else forget_chance
+        self.debunked_this_step = 0
 
         # Create grid with appropriate neighborhood type
         if eight_neighborhood:
@@ -55,16 +59,24 @@ class RumorMillModel(Model):
         self.random.shuffle(colors)  # Randomize which agents start with rumor
 
         # Create all agents and place them on grid cells
-        Person.create_agents(
-            self,
-            self.number_of_agents,
-            list(self.grid.all_cells.cells),
-            rumor_spread_chance=self.rumor_spread_chance,
-            recovery_rate=self.recovery_rate,
-            color=colors,
+        self.debunker_count = min(
+            colors.count("blue"), int(self.number_of_agents * fraction_debunkers)
         )
+        remaining = self.debunker_count
+        for cell, initial_color in zip(self.grid.all_cells.cells, colors):
+            role = Person
+            color = initial_color
+            if color == "blue" and remaining:
+                role = Debunker
+                remaining -= 1
+                color = "green"
+            skepticism = (
+                max(0.0, min(1.0, self.random.gauss(skepticism_mean, 0.1)))
+                if skepticism_mean
+                else 0.0
+            )
+            role(self, cell, rumor_spread_chance, color, self.recovery_rate, skepticism)
 
-        # Set initial rumor knowledge for agents with red color
         for agent in self.agents:
             if agent.color == "red":
                 agent.knows_rumor = True
@@ -78,6 +90,8 @@ class RumorMillModel(Model):
                 "Percentage_Knowing_Rumor": self.compute_percentage_knowing_rumor,
                 "Times_Heard_Rumor_Per_Step": self.compute_new_rumor_times_heard,
                 "New_People_Knowing_Rumor": self.compute_new_people_ratio_knowing_rumor,
+                "Percentage_Forgotten": self.compute_recovered_ratio,
+                "Debunker_Effectiveness": self.compute_debunker_effectiveness,
                 "Percentage_Recovered_This_Step": self.compute_recovered_ratio,
             }
         )
@@ -85,6 +99,7 @@ class RumorMillModel(Model):
 
     def step(self):
         """Execute one step of the model: all agents act, then collect data."""
+        self.debunked_this_step = 0
         # Reset per-step counters for all agents at start of step
         for agent in self.agents:
             agent.newly_learned = False
@@ -124,5 +139,13 @@ class RumorMillModel(Model):
         return (
             (recovered / self.number_of_agents) * 100
             if self.number_of_agents > 0
+            else 0
+        )
+
+    def compute_debunker_effectiveness(self):
+        """Percentage of debunkers who corrected a rumor this step."""
+        return (
+            100 * self.debunked_this_step / self.debunker_count
+            if self.debunker_count
             else 0
         )
