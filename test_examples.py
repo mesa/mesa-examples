@@ -101,11 +101,12 @@ def test_same_seed_gives_same_run(model_class, request):
     if isinstance(model_class, Exception):
         pytest.skip("test_model_steps reports that it can't be imported")
     parameters = inspect.signature(model_class).parameters
+    seeds = (42, 42, 43)
     if "rng" in parameters:
-        models = [model_class(rng=42) for _ in range(2)]
+        models = [model_class(rng=seed) for seed in seeds]
     elif "scenario" in parameters:
         scenario_class = type(model_class().scenario)
-        models = [model_class(scenario=scenario_class(rng=42)) for _ in range(2)]
+        models = [model_class(scenario=scenario_class(rng=seed)) for seed in seeds]
     else:
         pytest.skip("the model doesn't take a seed")
     if model_class.__name__ == "BoltzmannWealthModelNetwork":
@@ -114,7 +115,11 @@ def test_same_seed_gives_same_run(model_class, request):
 
     for model in models:
         model.run_for(10)
-    assert _as_text(models[0]) == _as_text(models[1])
+    first, same, other = map(_as_text, models)
+    assert first == same
+    # A model with a fixed seed inside passes that too. These three aren't random.
+    if model_class.__name__ not in ("BucketBrigade", "HexSnowflake", "TransitSystem"):
+        assert first != other
 
 
 def test_aco_tsp_stops_at_max_steps():
