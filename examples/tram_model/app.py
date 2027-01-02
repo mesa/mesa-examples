@@ -2,15 +2,27 @@ import solara
 from matplotlib.figure import Figure
 from mesa.visualization import Slider, SolaraViz, make_plot_component
 from mesa.visualization.utils import update_counter
-from model import TramScenario, TransitSystem
-from utils import (
-    POSITION_COLOR,
-    SCALE,
-    SPEED_COLOR,
-    TITLE_SIZE,
-    draw_track_view,
-    tram_portrayal,
-)
+
+if __package__:
+    from .model import TramScenario, TransitSystem
+    from .utils import (
+        POSITION_COLOR,
+        SCALE,
+        SPEED_COLOR,
+        TITLE_SIZE,
+        draw_track_view,
+        tram_portrayal,
+    )
+else:
+    from model import TramScenario, TransitSystem
+    from utils import (
+        POSITION_COLOR,
+        SCALE,
+        SPEED_COLOR,
+        TITLE_SIZE,
+        draw_track_view,
+        tram_portrayal,
+    )
 
 model_params = {
     "rng": {
