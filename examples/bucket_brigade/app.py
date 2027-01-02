@@ -7,7 +7,11 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator, PercentFormatter
 from mesa.visualization import Slider, SolaraViz
 from mesa.visualization.utils import update_counter
-from model import BucketBrigade, BucketBrigadeScenario
+
+if __package__:
+    from .model import BucketBrigade, BucketBrigadeScenario
+else:
+    from model import BucketBrigade, BucketBrigadeScenario
 
 WORKER_COLORS = ("#257de0", "#eb6834", "#1baf7a")
 MAXIMUM_COLOR = "#666666"

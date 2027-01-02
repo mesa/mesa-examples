@@ -3,7 +3,6 @@
 import gc
 import runpy
 import weakref
-from pathlib import Path
 
 import pytest
 
@@ -97,15 +96,13 @@ def test_tram_model():
     assert ref() is None
 
 
-def test_app_starts_with_the_model_its_controls_show(monkeypatch):
+def test_app_starts_with_the_model_its_controls_show():
     """The app renders, and its first model matches the untouched controls."""
     solara = pytest.importorskip("solara")
     pytest.importorskip("matplotlib")
     pytest.importorskip("altair")
 
-    app_path = Path(__file__).with_name("app.py")
-    monkeypatch.syspath_prepend(str(app_path.parent))
-    app = runpy.run_path(str(app_path))
+    app = runpy.run_module("examples.tram_model.app")
 
     scenario = app["model"].scenario
     for name, control in app["model_params"].items():
