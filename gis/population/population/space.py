@@ -7,6 +7,7 @@ import mesa
 from mesa_geo.geoagent import GeoAgent
 from mesa_geo.geospace import GeoSpace
 from mesa_geo.raster_layers import Cell, RasterLayer
+from shapely.geometry import Point
 
 
 class UgandaCell(Cell):
@@ -49,3 +50,7 @@ class UgandaArea(GeoSpace):
     @property
     def population_layer(self):
         return self.layers[0]
+
+    def get_cell_center(self, pos):
+        x, y = pos
+        return Point(self.population_layer.cells[x][y].xy)

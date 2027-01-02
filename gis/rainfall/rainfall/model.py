@@ -36,9 +36,7 @@ class RaindropAgent(mg.GeoAgent):
             row_idx = self.model.space.raster_layer.height - y - 1
             col_idx = x
             self._rowcol = row_idx, col_idx
-            self.geometry = Point(
-                self.model.space.raster_layer.transform @ self._rowcol
-            )
+            self.geometry = Point(self.model.space.raster_layer.cells[x][y].xy)
         else:
             self.geometry = None
 

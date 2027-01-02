@@ -21,9 +21,7 @@ class Person(mg.GeoAgent):
         self.img_coord = img_coord
 
     def set_random_world_coord(self):
-        world_coord_point = Point(
-            self.model.space.population_layer.transform @ self.img_coord
-        )
+        world_coord_point = self.model.space.get_cell_center(self.img_coord)
         random_world_coord_x = world_coord_point.x + np.random.uniform(
             -self.MOBILITY_RANGE_X, self.MOBILITY_RANGE_X
         )
@@ -39,9 +37,7 @@ class Person(mg.GeoAgent):
         found = False
         while neighborhood and not found:
             next_img_coord = random.choice(neighborhood)
-            world_coord_point = Point(
-                self.model.space.population_layer.transform @ next_img_coord
-            )
+            world_coord_point = self.model.space.get_cell_center(next_img_coord)
             if world_coord_point.within(self.model.space.lake):
                 neighborhood.remove(next_img_coord)
                 continue
@@ -79,13 +75,13 @@ class Population(mesa.Model):
             if popu_round > 0:
                 for _ in range(popu_round):
                     num_agents += 1
-                    point = Point(self.space.population_layer.transform @ cell.rowcol)
+                    point = self.space.get_cell_center(cell.pos)
                     if not point.within(self.space.lake):
                         person = Person(
                             model=self,
                             crs=self.space.crs,
                             geometry=point,
-                            img_coord=cell.rowcol,
+                            img_coord=cell.pos,
                         )
                         person.set_random_world_coord()
                         self.space.add_agents(person)

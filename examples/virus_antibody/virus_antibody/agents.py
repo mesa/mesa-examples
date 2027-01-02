@@ -71,6 +71,10 @@ class AntibodyAgent(CellularAgent):
             if isinstance(a, AntibodyAgent) and a.unique_id != self.unique_id
         ]
 
+        # Another antibody may have destroyed the target in the meantime
+        if self.target is not None and getattr(self.target(), "space", None) is None:
+            self.target = None
+
         # Acquire a virus target if we don't already have one
         # get_agents_in_radius does not sort by distance, so look for the closest
         if self.target is None and nearby_viruses:
