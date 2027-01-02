@@ -9,6 +9,8 @@ Author of NetLogo code:
     Northwestern University, Evanston, IL.
 """
 
+import math
+
 from mesa.discrete_space import CellAgent
 
 
@@ -105,7 +107,7 @@ class Person(CellAgent):
                     negative balance in my wallet"""
                     self.withdraw_from_savings(self.savings)
                 # record how much money the bank can loan out right now
-                temp_loan = self.bank.bank_to_loan
+                temp_loan = max(0, self.bank.bank_to_loan)
                 """check if the bank can loan enough money to cover the
                    remaining negative balance in my wallet"""
                 if temp_loan >= (self.wallet * -1):
@@ -150,8 +152,9 @@ class Person(CellAgent):
         # put money in my wallet from savings
         self.wallet += amount
         self.savings -= amount
-        # decrease bank deposits
+        # decrease bank deposits and refresh derived reserves / lending capacity
         self.bank.deposits -= amount
+        self.bank.bank_balance()
 
     # part of balance_books()
     def repay_a_loan(self, amount):
@@ -168,9 +171,14 @@ class Person(CellAgent):
         """Borrow from the bank to put money in my wallet, and increase my
         outstanding loans
         """
+        if not math.isfinite(amount) or amount <= 0:
+            return
+        available = max(0, self.bank.bank_to_loan)
+        if amount > available:
+            return
         self.loans += amount
         self.wallet += amount
-        # decresae the amount the bank can loan right now
+        # decrease the amount the bank can loan right now
         self.bank.bank_to_loan -= amount
         # increase the bank's outstanding loans
         self.bank.bank_loans += amount
