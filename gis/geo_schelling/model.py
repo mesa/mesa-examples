@@ -1,4 +1,3 @@
-import random
 from pathlib import Path
 
 import geopandas as gpd
@@ -57,7 +56,7 @@ class SchellingAgent(mg.GeoAgent):
             if not empties:
                 return
 
-            new_region = random.choice(empties)
+            new_region = self.random.choice(empties)
             new_region.atype = self.atype
             self.atype = None
         else:
@@ -70,8 +69,8 @@ class SchellingAgent(mg.GeoAgent):
 class GeoSchelling(mesa.Model):
     """Model class for the Schelling segregation model."""
 
-    def __init__(self, density=0.6, minority_pc=0.2, export_data=False):
-        super().__init__()
+    def __init__(self, density=0.6, minority_pc=0.2, export_data=False, rng=None):
+        super().__init__(rng=rng)
         self.density = density
         self.minority_pc = minority_pc
         self.export_data = export_data
@@ -93,8 +92,8 @@ class GeoSchelling(mesa.Model):
 
         # Set up agents
         for agent in agents:
-            if random.random() < self.density:
-                if random.random() < self.minority_pc:
+            if self.random.random() < self.density:
+                if self.random.random() < self.minority_pc:
                     agent.atype = 1
                 else:
                     agent.atype = 0

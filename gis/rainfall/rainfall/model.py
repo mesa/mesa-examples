@@ -2,7 +2,6 @@ from pathlib import Path
 
 import mesa
 import mesa_geo as mg
-import numpy as np
 from shapely.geometry import Point
 
 from .space import CraterLake
@@ -57,8 +56,15 @@ class RaindropAgent(mg.GeoAgent):
 
 
 class Rainfall(mesa.Model):
-    def __init__(self, rain_rate=500, water_height=5, export_data=False, num_steps=20):
-        super().__init__()
+    def __init__(
+        self,
+        rain_rate=500,
+        water_height=5,
+        export_data=False,
+        num_steps=20,
+        rng=None,
+    ):
+        super().__init__(rng=rng)
         self.rain_rate = rain_rate
         self.water_amount = 0
         self.export_data = export_data
@@ -93,8 +99,8 @@ class Rainfall(mesa.Model):
 
     def step(self):
         for _ in range(self.rain_rate):
-            random_x = np.random.randint(0, self.space.raster_layer.width)
-            random_y = np.random.randint(0, self.space.raster_layer.height)
+            random_x = self.random.randrange(self.space.raster_layer.width)
+            random_y = self.random.randrange(self.space.raster_layer.height)
             raindrop = RaindropAgent(
                 model=self,
                 pos=(random_x, random_y),

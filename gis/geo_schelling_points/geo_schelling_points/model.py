@@ -1,4 +1,3 @@
-import random
 from pathlib import Path
 
 import geopandas as gpd
@@ -28,13 +27,13 @@ def get_largest_connected_components(gdf):
 
 
 class GeoSchellingPoints(mesa.Model):
-    def __init__(self, red_percentage=0.5, similarity_threshold=0.5):
-        super().__init__()
+    def __init__(self, red_percentage=0.5, similarity_threshold=0.5, rng=None):
+        super().__init__(rng=rng)
 
         self.red_percentage = red_percentage
         PersonAgent.SIMILARITY_THRESHOLD = similarity_threshold
 
-        self.space = Nuts2Eu()
+        self.space = Nuts2Eu(model=self)
 
         self.datacollector = mesa.DataCollector(
             {"unhappy": "unhappy", "happy": "happy"}
@@ -54,7 +53,7 @@ class GeoSchellingPoints(mesa.Model):
                     model=self,
                     crs=self.space.crs,
                     geometry=region.random_point(),
-                    is_red=random.random() < self.red_percentage,
+                    is_red=self.random.random() < self.red_percentage,
                     region_id=region.unique_id,
                 )
                 self.space.add_person_to_region(person, region_id=region.unique_id)

@@ -1,4 +1,3 @@
-import random
 from collections import defaultdict
 from typing import DefaultDict
 
@@ -20,8 +19,9 @@ class Campus(mg.GeoSpace):
     _commuters_pos_map: DefaultDict[FloatCoordinate, set[Commuter]]
     _commuter_id_map: dict[int, Commuter]
 
-    def __init__(self, crs: str) -> None:
+    def __init__(self, crs: str, model) -> None:
         super().__init__(crs=crs)
+        self.model = model
         self.homes = ()
         self.works = ()
         self.other_buildings = ()
@@ -31,10 +31,10 @@ class Campus(mg.GeoSpace):
         self._commuter_id_map = {}
 
     def get_random_home(self) -> Building:
-        return random.choice(self.homes)
+        return self.model.random.choice(self.homes)
 
     def get_random_work(self) -> Building:
-        return random.choice(self.works)
+        return self.model.random.choice(self.works)
 
     def get_building_by_id(self, unique_id: int) -> Building:
         return self._buildings[unique_id]
