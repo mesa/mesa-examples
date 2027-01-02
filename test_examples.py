@@ -5,6 +5,14 @@ import pytest
 from mesa import Model
 
 
+def test_analytical_mmc_large_queue():
+    """A stable queue can have an offered load whose c-th power overflows."""
+    analytical = importlib.import_module("examples.mmc_queue.analytical_mmc")
+    metrics = analytical.analytical_mmc(180.0, 1.0, 200)
+    # Reference from the factorial formula evaluated with exact fractions.
+    assert metrics["prob_queuing"] == pytest.approx(0.09447121817759081)
+
+
 def get_models(directory):
     models = []
     for root, _, files in os.walk(directory):
