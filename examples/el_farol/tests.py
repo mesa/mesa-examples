@@ -29,3 +29,16 @@ def test_seeded_reproducibility():
     model2.run_for(30)
 
     assert model1.history == model2.history
+
+
+def test_initial_utility_is_zero():
+    # seed=0 starts above threshold (history[-1]=93), seed=42 starts below
+    for seed in (0, 42):
+        model = ElFarolBar(crowd_threshold=crowd_threshold, rng=seed)
+        assert all(agent.utility == 0 for agent in model.agents)
+
+        model.run_for(1)
+        should_attend = model.attendance <= crowd_threshold
+        for agent in model.agents:
+            expected = 1 if agent.attend == should_attend else -1
+            assert agent.utility == expected
