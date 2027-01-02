@@ -8,9 +8,9 @@ from matplotlib.ticker import MaxNLocator, PercentFormatter
 from mesa.visualization import Slider, SolaraViz
 from mesa.visualization.utils import update_counter
 
-try:
+if __package__:
     from .model import BucketBrigade, BucketBrigadeScenario
-except ImportError:
+else:
     from model import BucketBrigade, BucketBrigadeScenario
 
 WORKER_COLORS = ("#257de0", "#eb6834", "#1baf7a")
