@@ -52,9 +52,8 @@ class HotellingModel(Model):
         HotellingModel: The class encapsulating the simulation environment,
         responsible for initializing the agents, setting up the grid,
         and managing data collection for analysis.
-        compute_average_price(model),compute_total_revenue(model):
-        Functions that calculate key economic metrics from the
-        simulation data for analysis.
+        compute_average_price(), compute_average_market_share():
+        Calculate the mean price and number of customers per store.
 
     The model leverages Mesa's framework capabilities to simulate agent
     interactions, environmental constraints,and the emergent phenomena
@@ -240,22 +239,15 @@ class HotellingModel(Model):
         model_data.to_csv("output/model_data.csv")
         agent_data.to_csv("output/agent_data.csv")
 
-    # Function to compute the average price of all store agents in the model.
     def compute_average_price(self):
-        if len(self.store_agents) == 0:
-            return 0
-        return np.mean([agent.price for agent in self.agents_by_type[StoreAgent]])
+        """Return the mean store price, or zero if there are no stores."""
+        stores = self.agents_by_type.get(StoreAgent)
+        return stores.agg("price", np.mean) if stores else 0
 
-    # Function to compute the average market share for all store agents,
     def compute_average_market_share(self):
-        if not self.store_agents:
-            return 0
-
-        total_consumers = sum(
-            agent.market_share for agent in self.agents_by_type[StoreAgent]
-        )
-        average_market_share = total_consumers / len(self.agents_by_type[StoreAgent])
-        return average_market_share
+        """Return the mean customer count per store, or zero if there are no stores."""
+        stores = self.agents_by_type.get(StoreAgent)
+        return stores.agg("market_share", np.mean) if stores else 0
 
     def compute_price_variance(self):
         return np.var([agent.price for agent in self.agents_by_type[StoreAgent]])

@@ -93,6 +93,27 @@ def test_aco_tsp_stops_at_max_steps():
     assert model.stopped
 
 
+def test_hotelling_store_averages():
+    """Average price and market share across stores, excluding consumers."""
+    hotelling = importlib.import_module("examples.hotelling_law.hotelling_law.model")
+    model = hotelling.HotellingModel(n_stores=2, n_consumers=6, rng=42)
+    first, second = model.agents_by_type[hotelling.StoreAgent]
+    first.price, second.price = 8, 13
+    first.market_share, second.market_share = 1, 4
+
+    assert model.compute_average_price() == 10.5
+    assert model.compute_average_market_share() == 2.5
+
+
+def test_hotelling_store_averages_without_stores():
+    """Both averages should be zero when there are no stores."""
+    hotelling = importlib.import_module("examples.hotelling_law.hotelling_law.model")
+    model = hotelling.HotellingModel(n_stores=0, n_consumers=5, rng=42)
+
+    assert model.compute_average_price() == 0
+    assert model.compute_average_market_share() == 0
+
+
 def test_hotelling_store_reporters():
     """Each store should have a column for each metric under its own ID."""
     hotelling = importlib.import_module("examples.hotelling_law.hotelling_law.model")
