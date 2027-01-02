@@ -343,7 +343,10 @@ def make_revenue_line_chart(model):
     return solara.FigureMatplotlib(fig)
 
 
-model1 = HotellingModel(20, 20)
+# Start with the values shown by the controls
+model1 = HotellingModel(
+    **{name: param["value"] for name, param in model_params.items()}
+)
 
 # Instantiate the SolaraViz component with your model
 page = SolaraViz(
@@ -356,6 +359,7 @@ page = SolaraViz(
         make_plot_component("Price Variance"),
         make_revenue_line_chart,
     ],
+    model_params=model_params,
     name="Hotelling's Law Model",
     play_interval=150,
 )
