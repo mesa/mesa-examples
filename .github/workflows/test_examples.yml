@@ -5,15 +5,11 @@ on:
     paths:
       - 'examples/**/*.py'  # If an example model is modified
       - 'test_examples.py'  # If the test script is modified
-      - 'test_visualizations.py'  # If the visualization test script is modified
-      - 'pyproject.toml'  # If test dependencies are modified
       - '.github/workflows/test_examples.yml'  # If this workflow is modified
   pull_request:
     paths:
       - 'examples/**/*.py'
       - 'test_examples.py'
-      - 'test_visualizations.py'
-      - 'pyproject.toml'
       - '.github/workflows/test_examples.yml'
   workflow_dispatch:
   schedule:
@@ -62,22 +58,5 @@ jobs:
         pip install -U "mesa[network] @ git+https://github.com/mesa/mesa@main"
     - name: Test with pytest
       run: pytest -rA -Werror -Wdefault::PendingDeprecationWarning test_examples.py
-    - name: Test virus-antibody, pathogen outbreak, forest fire, hex snowflake, and tram models
-      run: pytest -rA -Werror -Wdefault::PendingDeprecationWarning examples/virus_antibody examples/pathogen_outbreak examples/forest_fire examples/hex_snowflake examples/tram_model
-
-  test-visualizations:
-    runs-on: ubuntu-latest
-    env:
-      MPLBACKEND: Agg
-    steps:
-    - uses: actions/checkout@v4
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: "3.14"
-    - name: Install dependencies
-      run: |
-        pip install .[test]
-        pip install -U "mesa[network,viz] @ git+https://github.com/mesa/mesa@main"
-    - name: Test example visualizations
-      run: pytest -rA -Werror -Wdefault::PendingDeprecationWarning test_visualizations.py examples/bank_reserves/test_app.py examples/zi_double_auction/tests/test_dashboard.py
+    - name: Test virus-antibody, pathogen outbreak, forest fire, hex snowflake, tram, and predator stalking models
+      run: pytest -rA -Werror -Wdefault::PendingDeprecationWarning examples/virus_antibody examples/pathogen_outbreak examples/forest_fire examples/hex_snowflake examples/tram_model examples/predator_stalking

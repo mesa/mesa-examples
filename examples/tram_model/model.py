@@ -10,7 +10,7 @@ check whether a threshold has been crossed.
 from mesa import Model
 from mesa.datacollection import DataCollector
 from mesa.experimental.data_collection import Recorder
-from mesa.experimental.scenarios import Scenario
+from mesa.scenarios import Scenario
 
 try:
     from .agents import Tram
@@ -70,7 +70,7 @@ class TransitSystem(Model):
 
         self.recorder = Recorder(self)
         tram_state = self.states.track_agents(
-            self.agents, "tram_data", ["position", "speed", "acceleration"]
+            self.agents, "tram_data", fields=["position", "speed", "acceleration"]
         )
         self.tram_data = self.recorder.record(tram_state)
 

@@ -36,21 +36,25 @@ The **People** slider sets the initial population (25 by default). Several peopl
 
 ## Batch Run
 
-To run the model as a batch run to collect data on multiple combinations of model parameters, run "batch_run.py" in this directory.
+To run the model as a batch run to collect data on multiple combinations of model parameters, run `batch_run.py` in this directory (requires `mesa>=4.0.0a1`):
 
+```bash
+python batch_run.py
 ```
-    $ python batch_run.py
-```
-A progress status bar will display.
 
-To update the parameters to test other parameter sweeps, edit the list of parameters in the dictionary named "br_params" in "batch_run.py".
+The script uses `Scenario`, `RunConfiguration`, and `run_scenarios` from `mesa.experimental.scenarios`. It raises a `RuntimeError` if any run fails or is aborted so that partial or empty CSV files are never written silently.
+
+Each row in `BankReservesModel_Data.csv` represents **step-level model metrics** for a single `(scenario, replication)` run (including the initial step `0`), rather than individual agent wealth records. Columns include `RunId`, `iteration` (replication ID), `Step`, the model metrics collected by `DataCollector`, and the sweep parameter values (`init_people`, `rich_threshold`, `reserve_percent`).
+
+To update the parameters to test other parameter sweeps, edit `DEFAULT_PARAMS` in `batch_run.py`.
 
 ## Files
 
 * ``app.py``: Launches visualization on Solara. Customize the visualization here.
 * ``bank_reserves/agents.py``: Defines the `Person` and `Bank` classes.
 * ``bank_reserves/model.py``: Defines the Bank Reserves model and the DataCollector functions.
-* ``batch_run.py``: Runs a parameter sweep and writes the results to `BankReservesModel_Data.csv`.
+* ``batch_run.py``: Runs a parameter sweep with `Scenario` and `mesa.experimental.scenarios` (`RunConfiguration`, `run_scenarios`) and writes step-level model metrics to `BankReservesModel_Data.csv`.
+* ``tests/test_batch_run.py``: Regression tests for the batch runner (parameter combinations, step counts, replication IDs, empty sweeps, and failed runs).
 
 ## Further Reading
 

@@ -7,7 +7,7 @@ and run_until — no step() needed.
 from collections import deque
 
 from mesa import Model
-from mesa.experimental.scenarios import Scenario
+from mesa.scenarios import Scenario
 from mesa.time import Schedule
 
 try:
@@ -52,13 +52,10 @@ class MMcQueue(Model):
             for _ in range(self.scenario.n_servers)
         ]
 
-        # Disable default step schedule — pure DES
-        self._default_schedule.cancel()
-
         # Schedule stochastic arrivals
         self.schedule_recurring(
             self._customer_arrival,
-            Schedule(
+            schedule=Schedule(
                 interval=lambda m, time=None: m.rng.exponential(
                     1.0 / m.scenario.arrival_rate
                 ),

@@ -99,7 +99,10 @@ analyzing changes in infection, death and immunity rates.
 
 
 ## Continuous Space Examples
-_No user examples available yet._
+
+### [Predator Stalking](https://github.com/mesa/mesa-examples/tree/main/examples/predator_stalking)
+
+A predator rests, stalks and chases while grazing prey decide when to flee. Shows timed, interruptible actions with `should_interrupt` and callable priorities instead of a step loop.
 
 
 ## Network Examples
@@ -169,6 +172,10 @@ This example applies caching on the Mesa [Schelling](https://github.com/mesa/mes
 ### [Continuous Double Auction (ZI-C) Market Model](https://github.com/mesa/mesa-examples/tree/main/examples/zi_double_auction)
 
 A continuous double-auction market with zero-intelligence traders. Buyers and sellers each have a private reservation price or cost, and submit randomized, budget-constrained bids and asks as they arrive asynchronously through Mesa's event-driven scheduler. The order book matches on price-time priority and clears at the midpoint price, converging naturally toward the market's theoretical equilibrium.
+
+### [Bucket Brigade Model](https://github.com/mesa/mesa-examples/tree/main/examples/bucket_brigade)
+
+A production line that balances itself. Workers take over unfinished items from the worker behind them, and if they are ordered from slowest to fastest, the split of the work settles without any planning. It uses Mesa's experimental actions to pass interrupted work from one agent to another.
 
 ### [Tram Route Model](https://github.com/mesa/mesa-examples/tree/main/examples/tram_model)
 
