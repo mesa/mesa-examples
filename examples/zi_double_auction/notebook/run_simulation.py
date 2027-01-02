@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from model import DoubleAuctionModel
+from zi_double_auction import DoubleAuctionModel
 
 
 def theoretical_equilibrium(model: DoubleAuctionModel):

@@ -104,7 +104,7 @@ values, and saves a summary figure to `notebook/simulation_results.png`.
 examples/zi_double_auction/
 ├── README.md
 ├── requirements.txt
-├── model/
+├── zi_double_auction/
 │   ├── __init__.py       # exports Buyer, Seller, Trader, DoubleAuctionModel, Order, OrderBook, Trade
 │   ├── agents.py          # Trader base class, Buyer and Seller subclasses
 │   ├── model.py            # DoubleAuctionModel: agent creation, DataCollector, handle_arrival
