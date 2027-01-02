@@ -1,0 +1,2 @@
+mesa[viz] @ git+https://github.com/mesa/mesa.git@31c646ecb7cd2701c973def3f5c99c279d859f4b
+numpy

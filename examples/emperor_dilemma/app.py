@@ -1,4 +1,3 @@
-from emperor_dilemma.model import EmperorModel
 from mesa.visualization import (
     CommandConsole,
     Slider,
@@ -7,6 +6,11 @@ from mesa.visualization import (
     make_plot_component,
 )
 from mesa.visualization.components.portrayal_components import AgentPortrayalStyle
+
+try:
+    from .model import EmperorModel
+except ImportError:
+    from model import EmperorModel
 
 # Colors matching Figure 2
 COLOR_COMPLY_QUIET = "#F0F8FF"  # AliceBlue
@@ -59,8 +63,6 @@ def post_process_space(ax):
     ax.set_aspect("equal")
     ax.set_xticks([])
     ax.set_yticks([])
-    ax.set_xlim(-0.5, 24.5)
-    ax.set_ylim(-0.5, 24.5)
     ax.get_figure().set_size_inches(8, 8)
 
 

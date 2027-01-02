@@ -1,7 +1,11 @@
-from emperor_dilemma.agents import EmperorAgent
 from mesa import Model
 from mesa.datacollection import DataCollector
 from mesa.discrete_space.grid import OrthogonalMooreGrid
+
+try:
+    from .agents import EmperorAgent
+except ImportError:
+    from agents import EmperorAgent
 
 
 class EmperorModel(Model):
@@ -95,8 +99,6 @@ class EmperorModel(Model):
             agent.cell = cell
 
             agent.pos = (x, y)
-
-            self.agents.add(agent)
 
     def step(self):
         """Executes one step of the model.

@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "emergent-firms"
+version = "0.1.0"
+requires-python = ">=3.12"
+description = "Endogenous Firm Formation model (Axtell 1999) — firms emerge from decentralized worker decisions in a super-linear production economy."
+
+dependencies = [
+    "mesa>=4.0.0a1",
+    "fastapi==0.115.0",
+    "uvicorn==0.34.0",
+]

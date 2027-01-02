@@ -1,5 +1,3 @@
-import random
-
 import numpy as np
 from mesa import Model
 from mesa.datacollection import DataCollector
@@ -109,19 +107,22 @@ class HotellingModel(Model):
         model_reporters = {"Price Variance": self.compute_price_variance}
 
         # Dynamically generate store-specific price collectors
+        store_ids = [
+            store.unique_id for store in self.agents_by_type.get(StoreAgent, ())
+        ]
         store_price_collectors = {
-            f"Store_{i}_Price": self.get_store_price_lambda(i) for i in range(n_stores)
+            f"Store_{i}_Price": self.get_store_price_lambda(i) for i in store_ids
         }
 
         # Dynamically generate store-specific market_share collectors
         store_market_share_collectors = {
             f"Store_{i}_Market Share": self.get_market_share_lambda(i)
-            for i in range(n_stores)
+            for i in store_ids
         }
 
         # Dynamically generate store-specific revenue collectors
         store_revenue_collectors = {
-            f"Store_{i}_Revenue": self.get_revenue_lambda(i) for i in range(n_stores)
+            f"Store_{i}_Revenue": self.get_revenue_lambda(i) for i in store_ids
         }
 
         # Combine the dictionaries and pass them to DataCollector
@@ -183,7 +184,9 @@ class HotellingModel(Model):
         mobile_agents_assigned = 0
 
         for _ in range(self.num_agents):
-            strategy = random.choices(["Budget", "Premium"], weights=[70, 30], k=1)[0]
+            strategy = self.random.choices(
+                ["Budget", "Premium"], weights=[70, 30], k=1
+            )[0]
             can_move = mobile_agents_assigned < num_mobile_agents
             if can_move:
                 mobile_agents_assigned += 1
@@ -226,8 +229,7 @@ class HotellingModel(Model):
     # Utility method to run the model for a specified number of steps.
     def run_model(self, step_count=200):
         """Run the model for a certain number of steps."""
-        for _ in range(step_count):
-            self.step()
+        self.run_for(step_count)
 
     # Method to export collected data to CSV files for further analysis.
     def export_data(self):
