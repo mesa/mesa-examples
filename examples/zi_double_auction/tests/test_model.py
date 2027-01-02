@@ -3,7 +3,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from model import Buyer, DoubleAuctionModel, Seller
+from zi_double_auction import Buyer, DoubleAuctionModel, Seller
 
 
 def test_model_creates_correct_agent_counts():

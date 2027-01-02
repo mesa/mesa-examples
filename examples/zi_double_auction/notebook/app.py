@@ -5,7 +5,7 @@ from mesa.visualization import Slider, SolaraViz, make_plot_component
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from model import DoubleAuctionModel
+from zi_double_auction import DoubleAuctionModel
 
 model_params = {
     "n_buyers": Slider(label="Number of buyers", value=25, min=2, max=100, step=1),
