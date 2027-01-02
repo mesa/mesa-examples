@@ -1,54 +1,203 @@
 """Render the example apps and check they follow their own controls.
 
-These tests need the visualization stack (solara, matplotlib, altair), which
-the model tests in test_examples.py do not. They are skipped when it is not
+These tests need the visualization stack (solara, matplotlib, altair), which the
+model tests in test_examples.py do not. They are skipped when it is not
 installed, so the plain ``mesa[network]`` jobs keep running the model tests
 alone.
+
+Each example is opened once, then either one control is moved before Reset or
+Reset is pressed untouched. The assertions only look at the parameters that
+differed between the controls and the model before #573.
 """
 
-import importlib
+import runpy
 import sys
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable
 
 import pytest
 
-pytest.importorskip("solara")
-pytest.importorskip("matplotlib")
+matplotlib = pytest.importorskip("matplotlib")
+matplotlib.use("Agg")
 pytest.importorskip("altair")
+pytest.importorskip("solara")
 
 import ipyvuetify as vw
 import solara
+from matplotlib import pyplot as plt
+from mesa import Model
+
+REPO_ROOT = Path(__file__).resolve().parent
+EXAMPLES_ROOT = REPO_ROOT / "examples"
 
 
-def _load_app(monkeypatch, example):
-    """Import an example's app module with its own directory on the path."""
-    monkeypatch.chdir(f"examples/{example}")
-    monkeypatch.syspath_prepend(f"examples/{example}")
-    # Examples that keep their model in a plain model.py all import it as
-    # "model"; drop the one an earlier example left behind.
+@dataclass(frozen=True)
+class ExampleCase:
+    """One example app and the parameters its controls must drive."""
+
+    name: str
+    model: str
+    #: parameters that the model starts with, as read() reports them
+    startup: dict[str, Any]
+    #: what read() reports about a model, limited to the parameters of #573
+    read: Callable[[Any], dict[str, Any]]
+    #: the control moved before Reset, and the value it is set to
+    control: str | None = None
+    value: Any = None
+    #: read() values expected after moving the control
+    changed: dict[str, Any] = field(default_factory=dict)
+    #: models that seed a generator must start the same one after Reset
+    rng: Callable[[Any], Any] | None = None
+
+
+CASES = [
+    ExampleCase(
+        name="deffuant_weisbuch",
+        model="DeffuantWeisbuchModel",
+        startup={"n": 20, "epsilon": 0.2, "mu": 0.5, "agents": 20},
+        read=lambda m: {
+            "n": m.n,
+            "epsilon": m.epsilon,
+            "mu": m.mu,
+            "agents": len(m.agents),
+        },
+        control="Number of agents:",
+        value=30,
+        changed={"n": 30, "agents": 30},
+        rng=lambda m: m.rng.bit_generator.state,
+    ),
+    ExampleCase(
+        name="aco_tsp",
+        model="AcoTspModel",
+        startup={
+            "num_agents": 100,
+            "cities": 100,
+            "first_city": (1380.0, 939.0),
+            "alphas": {1.0},
+        },
+        read=lambda m: {
+            "num_agents": m.num_agents,
+            "cities": m.tsp_graph.num_cities,
+            "first_city": m.tsp_graph.pos[1],
+            "alphas": {agent.alpha for agent in m.agents},
+        },
+        control="Alpha: pheromone exponent",
+        value=2.0,
+        changed={"alphas": {2.0}},
+    ),
+    ExampleCase(
+        name="color_patches",
+        model="ColorPatches",
+        startup={"dimensions": (50, 25)},
+        read=lambda m: {"dimensions": m.grid.dimensions},
+        control="Grid Width",
+        value=30,
+        changed={"dimensions": (30, 25)},
+    ),
+    ExampleCase(
+        name="emperor_dilemma",
+        model="EmperorModel",
+        startup={
+            "width": 40,
+            "height": 25,
+            "fraction_true_believers": 0.05,
+            "k": 0.125,
+            "homophily": False,
+        },
+        read=lambda m: {
+            "width": m.width,
+            "height": m.height,
+            "fraction_true_believers": m.fraction_true_believers,
+            "k": m.k,
+            "homophily": m.homophily,
+        },
+        control="Fraction True Believers",
+        value=0.5,
+        changed={"fraction_true_believers": 0.5},
+        rng=lambda m: m.rng.bit_generator.state,
+    ),
+    ExampleCase(
+        name="axelrod_culture",
+        model="AxelrodModel",
+        startup={"width": 10, "height": 10, "f": 3, "q": 3, "culture": 3},
+        read=lambda m: {
+            "width": m.width,
+            "height": m.height,
+            "f": m.f,
+            "q": m.q,
+            "culture": len(m.agents[0].culture),
+        },
+        control="Features (F)",
+        value=5,
+        changed={"f": 5, "culture": 5},
+        rng=lambda m: m.rng.bit_generator.state,
+    ),
+    ExampleCase(
+        name="conways_game_of_life_fast",
+        model="GameOfLifeModel",
+        startup={"dimensions": (50, 50)},
+        read=lambda m: {"dimensions": m.grid.dimensions},
+        control="Width",
+        value=20,
+        changed={"dimensions": (20, 50)},
+        rng=lambda m: m.rng.bit_generator.state,
+    ),
+    ExampleCase(
+        name="virus_antibody",
+        model="VirusAntibodyModel",
+        startup={
+            "initial_antibody": 20,
+            "antibody_duplication_rate": 0.01,
+            "initial_viruses": 20,
+            "virus_duplication_rate": 0.01,
+            "virus_mutation_rate": 0.05,
+        },
+        read=lambda m: {
+            "initial_antibody": m.initial_antibody,
+            "antibody_duplication_rate": m.antibody_duplication_rate,
+            "initial_viruses": m.initial_viruses,
+            "virus_duplication_rate": m.virus_duplication_rate,
+            "virus_mutation_rate": m.virus_mutation_rate,
+        },
+        control="Number of antibodies",
+        value=30,
+        changed={"initial_antibody": 30},
+        rng=lambda m: m.rng.bit_generator.state,
+    ),
+]
+
+
+def _is_example_module(module):
+    path = getattr(module, "__file__", None)
+    if not path:
+        return False
+    try:
+        Path(path).resolve().relative_to(EXAMPLES_ROOT)
+    except ValueError:
+        return False
+    return True
+
+
+def _drop_example_modules(monkeypatch):
+    """Forget modules an earlier example imported as a top-level name like ``model``."""
     for name, module in list(sys.modules.items()):
-        path = getattr(module, "__file__", None) or ""
-        if path.endswith("model.py") and f"examples/{example}/" not in path:
+        if "." not in name and _is_example_module(module):
             monkeypatch.delitem(sys.modules, name)
-    return importlib.import_module(f"examples.{example}.app")
 
 
-def _record_models(monkeypatch, app, class_name):
-    """Record every model the app builds, keeping the app's own factory."""
+def _record_models(monkeypatch):
+    """Record every model the app builds, whichever factory builds it."""
     created = []
-    original = getattr(app, class_name)
+    original_init = Model.__init__
 
-    def recording(*args, **kwargs):
-        model = original(*args, **kwargs)
-        created.append(model)
-        return model
+    def recording_init(self, *args, **kwargs):
+        original_init(self, *args, **kwargs)
+        created.append(self)
 
-    monkeypatch.setattr(app, class_name, recording)
+    monkeypatch.setattr(Model, "__init__", recording_init)
     return created
-
-
-def _render(app):
-    _, rc = solara.render(solara.AppLayout(children=[app.page]), handle_error=False)
-    return rc
 
 
 def _button(rc, label):
@@ -60,194 +209,52 @@ def _set_slider(rc, label, value):
     slider.v_model = value
 
 
-def _open_and_reset(monkeypatch, example, class_name, slider_label, new_value):
-    """Render the app, move one control, press Reset, and return both models."""
-    app = _load_app(monkeypatch, example)
-    created = _record_models(monkeypatch, app, class_name)
-    rc = _render(app)
+@contextmanager
+def _rendered_app(monkeypatch, case):
+    """Run an example's app.py with its directory on the path and render its page."""
+    directory = EXAMPLES_ROOT / case.name
+    monkeypatch.chdir(directory)
+    monkeypatch.syspath_prepend(str(directory))
+    _drop_example_modules(monkeypatch)
+    created = _record_models(monkeypatch)
+    namespace = runpy.run_path(str(directory / "app.py"))
+    assert "page" in namespace, f"{case.name} did not define `page`"
+    _, rc = solara.render(
+        solara.AppLayout(children=[namespace["page"]]), handle_error=False
+    )
     try:
+        yield created, rc
+    finally:
+        rc.close()
+        plt.close("all")
+
+
+def _open_and_reset(monkeypatch, case, control=None, value=None):
+    """Open the app, optionally move one control, press Reset, return both models."""
+    with _rendered_app(monkeypatch, case) as (created, rc):
         assert len(created) == 1, "opening the page builds one model from the controls"
-        _set_slider(rc, slider_label, new_value)
+        if control is not None:
+            _set_slider(rc, control, value)
         _button(rc, "Reset").click()
         assert len(created) == 2, "Reset builds a new model"
         assert created[1] is not created[0]
-    finally:
-        rc.close()
-    return created
+    return created[0], created[1]
 
 
-def _open_reset_no_change(monkeypatch, example, class_name):
-    """Render the app, press Reset without changing anything, and return both models."""
-    app = _load_app(monkeypatch, example)
-    created = _record_models(monkeypatch, app, class_name)
-    rc = _render(app)
-    try:
-        assert len(created) == 1, "opening the page builds one model from the controls"
-        _button(rc, "Reset").click()
-        assert len(created) == 2, "Reset builds a new model"
-        assert created[1] is not created[0]
-    finally:
-        rc.close()
-    return created
+@pytest.mark.parametrize("case", CASES, ids=[case.name for case in CASES])
+def test_reset_uses_the_changed_control(monkeypatch, case):
+    first, second = _open_and_reset(monkeypatch, case, case.control, case.value)
+
+    assert case.read(first) == case.startup
+    assert case.read(second) == {**case.startup, **case.changed}
 
 
-def test_deffuant_weisbuch_reset_uses_the_agent_slider(monkeypatch):
-    first, second = _open_and_reset(
-        monkeypatch,
-        "deffuant_weisbuch",
-        "DeffuantWeisbuchModel",
-        "Number of agents:",
-        30,
-    )
-    assert (first.n, first.epsilon, first.mu) == (20, 0.2, 0.5)
-    assert second.n == 30
-    assert len(second.agents) == 30
+@pytest.mark.parametrize("case", CASES, ids=[case.name for case in CASES])
+def test_untouched_reset_keeps_the_startup_parameters(monkeypatch, case):
+    """Reset without changing controls keeps the parameters of #573 (issue #573)."""
+    first, second = _open_and_reset(monkeypatch, case)
 
-
-def test_deffuant_weisbuch_untouched_reset_matches_startup(monkeypatch):
-    """Reset without changing controls preserves startup parameters (issue #573)."""
-    first, second = _open_reset_no_change(
-        monkeypatch, "deffuant_weisbuch", "DeffuantWeisbuchModel"
-    )
-    # Startup uses model_params defaults: n=20, epsilon=0.2, mu=0.5, rng=42
-    assert (first.n, first.epsilon, first.mu) == (20, 0.2, 0.5)
-    assert first.rng.bit_generator.state == second.rng.bit_generator.state
-    assert (second.n, second.epsilon, second.mu) == (20, 0.2, 0.5)
-
-
-def test_aco_tsp_starts_from_the_kroa100_instance(monkeypatch):
-    first, second = _open_and_reset(
-        monkeypatch, "aco_tsp", "AcoTspModel", "Alpha: pheromone exponent", 2.0
-    )
-    # The cities are the ones in kroA100.tsp, not a stand-in graph.
-    assert first.num_agents == first.tsp_graph.num_cities == 100
-    assert first.tsp_graph.pos[1] == (1380.0, 939.0)
-    assert {agent.alpha for agent in second.agents} == {2.0}
-
-
-def test_aco_tsp_untouched_reset_matches_startup(monkeypatch):
-    """Reset without changing controls preserves startup parameters (issue #573)."""
-    first, second = _open_reset_no_change(monkeypatch, "aco_tsp", "AcoTspModel")
-    # Startup uses model_params defaults: num_agents=100 (kroA100), ant_alpha=1.0, ant_beta=5.0
-    assert first.num_agents == first.tsp_graph.num_cities == 100
-    assert first.tsp_graph.pos[1] == (1380.0, 939.0)
-    assert second.num_agents == second.tsp_graph.num_cities == 100
-    assert second.tsp_graph.pos[1] == (1380.0, 939.0)
-    assert {agent.alpha for agent in second.agents} == {1.0}
-
-
-def test_color_patches_reset_uses_the_width_slider(monkeypatch):
-    first, second = _open_and_reset(
-        monkeypatch, "color_patches", "ColorPatches", "Grid Width", 30
-    )
-    assert first.grid.dimensions == (50, 25)
-    assert second.grid.dimensions == (30, 25)
-
-
-def test_color_patches_untouched_reset_matches_startup(monkeypatch):
-    """Reset without changing controls preserves startup parameters (issue #573)."""
-    first, second = _open_reset_no_change(monkeypatch, "color_patches", "ColorPatches")
-    # Startup uses model_params defaults: width=50, height=25
-    assert first.grid.dimensions == (50, 25)
-    assert second.grid.dimensions == (50, 25)
-
-
-def test_emperor_dilemma_reset_uses_the_believers_slider(monkeypatch):
-    first, second = _open_and_reset(
-        monkeypatch,
-        "emperor_dilemma",
-        "EmperorModel",
-        "Fraction True Believers",
-        0.5,
-    )
-    assert first.fraction_true_believers == 0.05
-    assert second.fraction_true_believers == 0.5
-
-
-def test_emperor_dilemma_untouched_reset_matches_startup(monkeypatch):
-    """Reset without changing controls preserves startup parameters (issue #573: width, rng)."""
-    first, second = _open_reset_no_change(
-        monkeypatch, "emperor_dilemma", "EmperorModel"
-    )
-    # Startup uses model_params defaults: width=40, height=25, fraction_true_believers=0.05, k=0.125, homophily=False, rng=42
-    assert (first.width, first.height) == (40, 25)
-    assert first.fraction_true_believers == 0.05
-    assert first.k == 0.125
-    assert first.homophily is False
-    assert first.rng.bit_generator.state == second.rng.bit_generator.state
-    assert (second.width, second.height) == (40, 25)
-    assert second.fraction_true_believers == 0.05
-    assert second.k == 0.125
-    assert second.homophily is False
-
-
-def test_axelrod_culture_reset_uses_the_features_slider(monkeypatch):
-    first, second = _open_and_reset(
-        monkeypatch, "axelrod_culture", "AxelrodModel", "Features (F)", 5
-    )
-    assert first.f == 3
-    assert second.f == 5
-    assert len(second.agents[0].culture) == 5
-
-
-def test_axelrod_culture_untouched_reset_matches_startup(monkeypatch):
-    """Reset without changing controls preserves startup parameters (issue #573: rng)."""
-    first, second = _open_reset_no_change(
-        monkeypatch, "axelrod_culture", "AxelrodModel"
-    )
-    # Startup uses model_params defaults: width=10, height=10, f=3, q=3, rng=42
-    assert (first.width, first.height, first.f, first.q) == (10, 10, 3, 3)
-    assert first.rng.bit_generator.state == second.rng.bit_generator.state
-    assert (second.width, second.height, second.f, second.q) == (10, 10, 3, 3)
-
-
-def test_conways_game_of_life_reset_uses_the_width_slider(monkeypatch):
-    first, second = _open_and_reset(
-        monkeypatch, "conways_game_of_life_fast", "GameOfLifeModel", "Width", 20
-    )
-    assert first.grid.dimensions == (50, 50)
-    assert second.grid.dimensions == (20, 50)
-
-
-def test_conways_game_of_life_untouched_reset_matches_startup(monkeypatch):
-    """Reset without changing controls preserves startup parameters (issue #573: rng)."""
-    first, second = _open_reset_no_change(
-        monkeypatch, "conways_game_of_life_fast", "GameOfLifeModel"
-    )
-    # Startup uses model_params defaults: width=50, height=50, alive_fraction=0.2, rng=42
-    # Note: alive_fraction is computed from random initialization, so we check grid dimensions and rng state
-    assert first.grid.dimensions == (50, 50)
-    assert first.rng.bit_generator.state == second.rng.bit_generator.state
-    assert second.grid.dimensions == (50, 50)
-
-
-def test_virus_antibody_reset_uses_the_antibody_slider(monkeypatch):
-    first, second = _open_and_reset(
-        monkeypatch, "virus_antibody", "VirusAntibodyModel", "Number of antibodies", 30
-    )
-    assert first.initial_antibody == 20
-    assert second.initial_antibody == 30
-
-
-def test_virus_antibody_untouched_reset_matches_startup(monkeypatch):
-    """Reset without changing controls preserves startup parameters (issue #573: rng, virus_mutation_rate)."""
-    first, second = _open_reset_no_change(
-        monkeypatch, "virus_antibody", "VirusAntibodyModel"
-    )
-    # Startup uses model_params defaults: rng=42, initial_antibody=20, antibody_duplication_rate=0.01,
-    # initial_viruses=20, virus_duplication_rate=0.01, virus_mutation_rate=0.05
-    assert first.rng.bit_generator.state == second.rng.bit_generator.state
-    assert (
-        first.initial_antibody,
-        first.antibody_duplication_rate,
-        first.initial_viruses,
-        first.virus_duplication_rate,
-        first.virus_mutation_rate,
-    ) == (20, 0.01, 20, 0.01, 0.05)
-    assert (
-        second.initial_antibody,
-        second.antibody_duplication_rate,
-        second.initial_viruses,
-        second.virus_duplication_rate,
-        second.virus_mutation_rate,
-    ) == (20, 0.01, 20, 0.01, 0.05)
+    assert case.read(first) == case.startup
+    assert case.read(second) == case.startup
+    if case.rng is not None:
+        assert case.rng(first) == case.rng(second)
