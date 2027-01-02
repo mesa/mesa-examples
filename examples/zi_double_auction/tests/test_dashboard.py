@@ -1,5 +1,4 @@
-import importlib.util
-import os
+import importlib
 
 import pytest
 
@@ -7,19 +6,12 @@ pytest.importorskip("solara")
 reacton = pytest.importorskip("reacton")
 matplotlib = pytest.importorskip("matplotlib")
 
-APP_PATH = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "notebook", "app.py")
-)
-
 
 @pytest.fixture(scope="module")
 def dashboard():
-    """Import notebook/app.py under its own module name."""
+    """Import the app under its canonical package name."""
     matplotlib.use("Agg")
-    spec = importlib.util.spec_from_file_location("zi_double_auction_app", APP_PATH)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return importlib.import_module("examples.zi_double_auction.notebook.app")
 
 
 def test_dashboard_renders(dashboard):
