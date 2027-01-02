@@ -40,7 +40,9 @@ class ForestFire(mesa.Model):
         self.datacollector.collect(self)
 
         # Collect data after the burn events of each tick
-        self.schedule_recurring(self._collect_step, Schedule(), priority=Priority.LOW)
+        self.schedule_recurring(
+            self._collect_step, schedule=Schedule(), priority=Priority.LOW
+        )
 
     def _collect_step(self):
         """Collect data after burn events at this tick and halt if no fire remains."""

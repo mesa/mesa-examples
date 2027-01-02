@@ -1,5 +1,6 @@
 import importlib
 import os
+import random
 from unittest.mock import Mock
 
 import pytest
@@ -34,6 +35,27 @@ def get_models(directory):
                         models.append(obj)
 
     return models
+
+
+def test_aco_tsp_preserves_input_graph():
+    """Models start with the supplied pheromone levels and update their own trails."""
+    aco_tsp = importlib.import_module("examples.aco_tsp.aco_tsp.model")
+    graph = aco_tsp.TSPGraph.from_random(5, seed=10)
+    u, v = next(iter(graph.g.edges))
+    graph.g[u][v]["pheromone"] = 0.25
+    initial_edges = {edge: data.copy() for edge, data in graph.g.edges.items()}
+
+    first = aco_tsp.AcoTspModel(num_agents=1, tsp_graph=graph)
+    assert dict(graph.g.edges) == initial_edges
+    second = aco_tsp.AcoTspModel(num_agents=1, tsp_graph=graph)
+    assert dict(graph.g.edges) == initial_edges
+    assert dict(first.grid.G.edges) == initial_edges
+    assert dict(second.grid.G.edges) == initial_edges
+
+    first.run_for(1)
+    assert dict(first.grid.G.edges) != initial_edges
+    assert dict(graph.g.edges) == initial_edges
+    assert dict(second.grid.G.edges) == initial_edges
 
 
 def test_aco_tsp_tours_visit_every_city_once():
@@ -174,6 +196,30 @@ def test_humanitarian_aid_metabolism_slowdown_is_temporary():
     model.run_for(5)
     assert beneficiary.water_decay == base_water
     assert beneficiary.food_decay == base_food
+
+
+@pytest.mark.parametrize("homophily", [False, True])
+def test_emperor_dilemma_seeded_initialization(homophily):
+    """The model seed determines each cell's private belief and conviction."""
+    emperor = importlib.import_module("examples.emperor_dilemma.model")
+
+    def initial_state(model_seed, global_seed):
+        random.seed(global_seed)
+        model = emperor.EmperorModel(
+            width=10, height=10, homophily=homophily, rng=model_seed
+        )
+        return {
+            agent.cell.coordinate: (agent.private_belief, agent.conviction)
+            for agent in model.agents
+        }
+
+    original_state = random.getstate()
+    try:
+        initial = initial_state(model_seed=42, global_seed=1)
+        assert initial == initial_state(model_seed=42, global_seed=2)
+        assert initial != initial_state(model_seed=43, global_seed=1)
+    finally:
+        random.setstate(original_state)
 
 
 def test_termites_on_a_grid_full_of_wood_chips():
