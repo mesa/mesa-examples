@@ -39,7 +39,8 @@ class Beneficiary(CellAgent):
         self.food_decay = food_decay
         self.critical_days_threshold = critical_days_threshold
         self.is_critical = False
-        self.days_critical = 0
+        self._death_event = None
+        self._critical_timeout_expired = False
         self.claimed_by: Truck | None = None
         self.state = "wandering"  # Initial state
 
@@ -71,6 +72,18 @@ class Beneficiary(CellAgent):
         # Verify the spot is valid (Mesa grids handle this, but good practice)
         self.cell = self.model.grid[(next_x, next_y)]
 
+    def cancel_death_event(self):
+        """Cancel any pending or expired critical-state death timeout."""
+        if self._death_event is not None:
+            self._death_event.cancel()
+            self._death_event = None
+        self._critical_timeout_expired = False
+
+    def _expire_critical_timeout(self):
+        """Mark the critical-state timeout as expired for the next step."""
+        self._death_event = None
+        self._critical_timeout_expired = True
+
     def step(self):
         """
         Advance the agent by one step.
@@ -92,29 +105,28 @@ class Beneficiary(CellAgent):
 
         # State Transitions based on Thresholds
         # Homeostatic thresholds (Cannon, 1932) + Satisficing (Simon, 1956)
-        if self.days_critical > self.critical_days_threshold:
+        if self._critical_timeout_expired:
             self.state = "dead"
-        elif max_need < self.COMFORT:
-            self.state = "wandering"  # Normal life
+            self.remove()
+            return
+
+        if max_need < self.CRITICAL:
             self.is_critical = False
-            self.days_critical = 0
-        elif max_need < self.SURVIVAL:
-            self.state = "opportunistic"  # Seek help when convenient
-            self.is_critical = False
-            self.days_critical = 0
-        elif max_need < self.CRITICAL:
-            self.state = "seeking"  # Actively seek help
-            self.is_critical = False  # Not yet critical in terms of "about to die" logic, but prioritizing help
-            self.days_critical = 0
+            self.cancel_death_event()
+            if max_need < self.COMFORT:
+                self.state = "wandering"  # Normal life
+            elif max_need < self.SURVIVAL:
+                self.state = "opportunistic"  # Seek help when convenient
+            else:
+                self.state = "seeking"  # Actively seek help
         else:
             self.state = "desperate"  # Desperate help seeking
             self.is_critical = True
-            self.days_critical += 1
-
-        # Death Check
-        if self.state == "dead":
-            self.remove()
-            return  # Stop executing if dead
+            if self._death_event is None:
+                self._death_event = self.model.schedule_event(
+                    self._expire_critical_timeout,
+                    after=self.critical_days_threshold,
+                )
 
         # 3. BEHAVIOR SELECTION (The Needs-Based Logic)
 
@@ -353,9 +365,7 @@ class Truck(CellAgent):
                     )
 
                     self.supplies -= amount_given
-                    self.target.days_critical = (
-                        0  # Reset critical clock on any help received
-                    )
+                    self.target.cancel_death_event()  # Reset critical clock on any help received
                     self.target.claimed_by = None
                     self.target = None
             else:
