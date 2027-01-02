@@ -30,7 +30,7 @@ water_share = (water_urgency / total_urgency) × available_supplies
 food_share = (food_urgency / total_urgency) × available_supplies
 ```
 
-This implements principles from utility theory and marginal economics, ensuring the most urgent needs are satisfied first. The model also includes **diminishing returns**: after receiving aid, an agent's metabolism temporarily slows (decay rates reduced by 20%), modeling physiological adaptation.
+This implements principles from utility theory and marginal economics, ensuring the most urgent needs are satisfied first. The model also includes **diminishing returns**: after receiving aid, an agent's metabolism temporarily slows for 10 steps (decay rates reduced by 20%), modeling physiological adaptation.
 
 Trucks return to a central depot at (0, 0) to refill when supplies are depleted.
 

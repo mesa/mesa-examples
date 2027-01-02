@@ -35,13 +35,35 @@ class Beneficiary(CellAgent):
         self.cell = cell
         self.water_urgency = 0
         self.food_urgency = 0
+        self.base_water_decay = water_decay
+        self.base_food_decay = food_decay
         self.water_decay = water_decay
         self.food_decay = food_decay
+        self._restore_event = None
         self.critical_days_threshold = critical_days_threshold
         self.is_critical = False
         self.days_critical = 0
         self.claimed_by: Truck | None = None
         self.state = "wandering"  # Initial state
+
+    def slow_metabolism(self, duration):
+        """Reduce decay rates by 20% of their base values for `duration` steps.
+
+        Repeated aid restarts the timer instead of compounding the reduction.
+        """
+        self.water_decay = self.base_water_decay * 0.8
+        self.food_decay = self.base_food_decay * 0.8
+        if self._restore_event is not None:
+            self._restore_event.cancel()
+        self._restore_event = self.model.schedule_event(
+            self.restore_metabolism, after=duration
+        )
+
+    def restore_metabolism(self):
+        """Return the decay rates to their base values."""
+        self.water_decay = self.base_water_decay
+        self.food_decay = self.base_food_decay
+        self._restore_event = None
 
     # Needs Thresholds
     COMFORT = 40  # "I'm fine"
@@ -197,6 +219,8 @@ class Truck(CellAgent):
     - Refills at the Depot (0,0) when empty.
     """
 
+    METABOLISM_SLOWDOWN_STEPS = 10  # How long aid slows a beneficiary's metabolism
+
     def __init__(self, model, cell):
         super().__init__(model)
         self.cell = cell
@@ -225,8 +249,7 @@ class Truck(CellAgent):
         beneficiary.food_urgency -= food_satisfied
 
         # CRITICAL: Needs decay slower after satisfaction
-        beneficiary.water_decay *= 0.8  # Metabolism slows temporarily
-        beneficiary.food_decay *= 0.8
+        beneficiary.slow_metabolism(self.METABOLISM_SLOWDOWN_STEPS)
 
         return water_satisfied + food_satisfied
 
