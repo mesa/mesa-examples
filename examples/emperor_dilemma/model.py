@@ -102,8 +102,6 @@ class EmperorModel(Model):
 
             agent.pos = (x, y)
 
-            self.agents.add(agent)
-
     def step(self):
         """Executes one step of the model.
 

@@ -6,7 +6,7 @@ import mesa
 from mesa.discrete_space import OrthogonalMooreGrid
 from mesa.discrete_space.cell_agent import CellAgent
 from mesa.experimental.meta_agents import MetaAgents
-from mesa.experimental.scenarios import Scenario
+from mesa.scenarios import Scenario
 
 from .agents import InventoryAgent, RouteAgent, SensorAgent, WorkerAgent
 from .make_warehouse import get_warehouse_coords, make_warehouse
@@ -172,7 +172,7 @@ class WarehouseModel(mesa.Model):
             return
 
         for robot in list(self.robots):
-            agent_list = self.agents_by_type[InventoryAgent].to_list()
+            agent_list = list(self.agents_by_type[InventoryAgent])
 
             if robot.status == "open":
                 item = self.random.choice(agent_list)
